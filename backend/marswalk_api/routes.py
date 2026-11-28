@@ -24,7 +24,6 @@ from .config import Relay, Scenario
 
 bp = Blueprint("api", __name__)
 
-# query name -> (Scenario field, min, max)
 OVERRIDES = {
     "lat": ("lat_deg", -90.0, 90.0),
     "lon": ("lon_deg", -180.0, 360.0),
@@ -51,7 +50,6 @@ def parse_relay(data: Any) -> Relay:
     if not isinstance(r_name, str) or not r_name.strip():
         raise BadRequest("Relay 'name' must be a non-empty string")
 
-    # altitude_km or altitudeKm
     alt_val = data.get("altitude_km") if "altitude_km" in data else data.get("altitudeKm")
     if alt_val is None:
         raise BadRequest(f"Relay '{r_id}' missing required altitude ('altitude_km' or 'altitudeKm')")
@@ -62,7 +60,6 @@ def parse_relay(data: Any) -> Relay:
     if not math.isfinite(alt) or alt <= 0:
         raise BadRequest(f"Relay '{r_id}' altitude must be a positive finite number")
 
-    # inclination_deg or inclinationDeg
     inc_val = data.get("inclination_deg") if "inclination_deg" in data else data.get("inclinationDeg")
     if inc_val is None:
         raise BadRequest(f"Relay '{r_id}' missing required inclination ('inclination_deg' or 'inclinationDeg')")
@@ -73,7 +70,6 @@ def parse_relay(data: Any) -> Relay:
     if not math.isfinite(inc):
         raise BadRequest(f"Relay '{r_id}' inclination must be a finite number")
 
-    # raan_deg or raanDeg
     raan_val = data.get("raan_deg") if "raan_deg" in data else data.get("raanDeg")
     if raan_val is None:
         raise BadRequest(f"Relay '{r_id}' missing required RAAN ('raan_deg' or 'raanDeg')")
@@ -84,7 +80,6 @@ def parse_relay(data: Any) -> Relay:
     if not math.isfinite(raan):
         raise BadRequest(f"Relay '{r_id}' RAAN must be a finite number")
 
-    # arg_lat_deg or argLatDeg
     arg_val = data.get("arg_lat_deg") if "arg_lat_deg" in data else data.get("argLatDeg")
     if arg_val is None:
         raise BadRequest(f"Relay '{r_id}' missing required argument of latitude ('arg_lat_deg' or 'argLatDeg')")

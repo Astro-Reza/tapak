@@ -15,7 +15,6 @@ import argparse
 import sys
 from pathlib import Path
 
-# Add backend directory to sys.path so marswalk_api can be imported
 BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -73,7 +72,6 @@ def main():
         print(f"[*] Initializing database at: {args.db}")
         conn = init_db(db_path=args.db, seed=not args.no_seed)
 
-    # Print summary statistics
     presets = get_presets(conn)
     lists = {cl: get_checklist_with_blocks(conn, cl, "EVA-07") for cl in ("pre", "during", "post")}
     hold = get_hold_criteria(conn)
