@@ -5,7 +5,7 @@
 // Vercel functions keep no memory between requests, so messages live in Upstash Redis (Vercel Marketplace →
 // Storage → Upstash for Redis, connected to this project). Without it, GET answers { configured: false } and the
 // site stops polling; POST answers 503.
-import { KEEP_MS, KEEP_N, MAX_BYTES, parseLinkMessage } from '../src/engine/sync/relay.js';
+import { KEEP_MS, KEEP_N, MAX_BYTES, parseLinkMessage } from '../src/engine/index.js';
 
 const LOG = 'marswalk:link:log', SEQ = 'marswalk:link:seq';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
