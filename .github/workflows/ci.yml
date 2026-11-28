@@ -24,6 +24,8 @@ jobs:
         run: npm run typecheck
       - name: Markdown allowlist
         run: npm run check:markdown
+      - name: Python comments
+        run: npm run check:py-comments
       - name: Lint
         run: npm run lint
       - name: Agent instruction files

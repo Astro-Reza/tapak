@@ -21,9 +21,8 @@ GRID_TOP = [
     {"y": 132, "label": f"{MINUS}125", "labelX": 6},
     {"y": 164, "label": f"{MINUS}129", "labelX": 6},
 ]
-LOWER_TICKS = {-133: 8, -137: 7}  # tick dB -> label x
+LOWER_TICKS = {-133: 8, -137: 7}
 
-# label, label x, bar x, value-label x for a 4-character value
 STAGES = [
     ("Pt", 89.5, 84, 82.5),
     ("Gt", 132, 128, 126.5),
@@ -40,7 +39,7 @@ def y_of(db: float) -> float:
         return 84 - 4 * db
     if db <= -125:
         return 132 + 8 * (-125 - db)
-    return 84 + (132 - 84) * (db / -125)  # inside the axis break
+    return 84 + (132 - 84) * (db / -125)
 
 
 def _r(v: float) -> float:
