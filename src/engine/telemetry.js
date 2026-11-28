@@ -14,6 +14,7 @@ export const SUIT = {
   dwellMin: 45,
   stationVO2: 7,
   evaLimitMin: 360,
+  gScale: 1,
 };
 
 export const MARS_G = 3.71, EARTH_G = 9.81;
@@ -29,21 +30,22 @@ export function doseRate(pressurePa, sky = 1, r = RADIATION) {
 
 export const MARS_HOUR_MIN = 61.65;
 export const SCALE_HEIGHT_M = 11100;
-export function weatherAt(hourly, lmst) {
+export function weatherAt(hourly, lmst, q = 0.5) {
   const h = ((lmst % 24) + 24) % 24, i = Math.floor(h), f = h - i;
   const pick = (k) => {
-    const a = hourly[i]?.[k]?.median, b = hourly[(i + 1) % 24]?.[k]?.median;
+    const [a, b] = [hourly[i]?.[k], hourly[(i + 1) % 24]?.[k]].map((v) => (!v || q === 0.5 || v.min == null || v.max == null ? v?.median
+      : q < 0.5 ? v.min + (v.median - v.min) * 2 * q : v.median + (v.max - v.median) * (2 * q - 1)));
     return a == null ? b : b == null ? a : a + f * (b - a);
   };
   return { lmst: h, airK: pick('air_K'), groundK: pick('ground_K'), pressurePa: pick('pressure_Pa') };
 }
 export function envAt(env, t, y) {
   if (!env) return { pressurePa: RADIATION.refPressurePa };
-  const w = weatherAt(env.hourly, env.startLmst + t / MARS_HOUR_MIN);
+  const w = weatherAt(env.hourly, env.startLmst + t / MARS_HOUR_MIN, env.wxQ ?? 0.5);
   return { ...w, pressurePa: w.pressurePa * Math.exp(-(y - env.refElev) / SCALE_HEIGHT_M) };
 }
 
-export const loadFactor = (s = SUIT) => (MARS_G / EARTH_G) * (s.bodyKg + s.suitKg) / s.bodyKg;
+export const loadFactor = (s = SUIT) => (MARS_G / EARTH_G) * (s.gScale ?? 1) * (s.bodyKg + s.suitKg) / s.bodyKg;
 
 export function speedAt(slopeDeg, s = SUIT) {
   const t = Math.min(Math.max(slopeDeg, 0) / s.maxSlopeDeg, 1);
@@ -66,7 +68,7 @@ export const minO2PerM = (s = SUIT) => o2LPerMin(s.walkSpeed, 0, s) / s.walkSpee
 export function legO2(dist, grade, slopeDeg, s = SUIT, model = null) {
   if (!model) return o2ForLeg(dist, grade, slopeDeg, s) * (s.kSuit ?? 1);
   const e = energy({ dx_m: dist, grade_pct: 100 * grade, eta: 1 }, { bodyKg: s.bodyKg, loadKg: s.suitKg,
-    speedMs: speedAt(slopeDeg, s) / 60, gravityRatio: MARS_GRAVITY_RATIO, kSuit: s.kSuit ?? 1 }, model);
+    speedMs: speedAt(slopeDeg, s) / 60, gravityRatio: MARS_GRAVITY_RATIO * (s.gScale ?? 1), kSuit: s.kSuit ?? 1 }, model);
   return oxygen(e.powerW, e.timeS).o2L;
 }
 

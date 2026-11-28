@@ -1,4 +1,4 @@
-export { SUIT, MARS_G, RADIATION, doseRate, weatherAt, envAt, profile, status, stationLpm, speedAt, MESSAGES } from './telemetry.js';
+export { SUIT, MARS_G, MARS_HOUR_MIN, RADIATION, doseRate, weatherAt, envAt, profile, status, stationLpm, speedAt, MESSAGES } from './telemetry.js';
 export { findPath, planLoop, toCell, cellXZ } from './route.js';
 export { returnField, walkBackCheck, ringCells, reserveL } from './models/returnfield.js';
 export { makeCost, PRESETS, blend } from './models/cost.js';
@@ -12,3 +12,4 @@ export { encodePlan, decodePlan, validatePlan, summaryMatches } from './sync/pla
 export { SCIENCE_PROFILES, POLICY_PROFILES, DEFAULT_SCIENCE, DEFAULT_POLICY, suitFor } from './profiles.js';
 export { planMission, withVerdict, verdictOf, MODES } from './mission.js';
 export { sampleAt, walkBackMargin } from './playback.js';
+export { evaluateUncertainty, drawSample, perturbPath, percentile, riskCaution, riskContext, withRisk, mulberry32, hash32, UNCERTAINTY, NO_UNCERTAINTY, SAMPLES, DEFAULT_SEED, P_GO_CAUTION, FAILURES, FAILURE_TEXT } from './models/uncertainty.ts';
