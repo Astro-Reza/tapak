@@ -19,7 +19,6 @@ def client():
     return create_app({"TESTING": True, "SERVE_DIST": False}).test_client()
 
 
-# ---------- contract: the keys src/data/comms.ts expects ----------
 
 
 def test_health(client):
@@ -80,7 +79,6 @@ def test_unknown_route_is_json_404(client):
     assert r.status_code == 404 and r.get_json()["error"] == "not found"
 
 
-# ---------- model ----------
 
 
 def test_overhead_relay_is_at_zenith():
@@ -102,7 +100,6 @@ def test_theta_min_is_zero_margin():
 
 
 def test_gamma_cdf_against_exponential():
-    # Shape 1 is the exponential distribution: P(1, x) = 1 - exp(-x).
     for x in (0.1, 1.0, 3.0, 10.0):
         assert regularized_gamma_p(1.0, x) == pytest.approx(1 - math.exp(-x), rel=1e-10)
 
@@ -114,5 +111,4 @@ def test_gamma_fit_recovers_parameters():
 
 
 def test_axis_matches_figma_frame():
-    # Values read off the Figma frame: 0 dBW at y 84, +10 at 44, −125 at 132, −131 (Pth) at 180.
     assert (y_of(0), y_of(10), y_of(-125), y_of(-131)) == (84, 44, 132, 180)

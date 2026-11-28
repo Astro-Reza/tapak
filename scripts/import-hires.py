@@ -31,7 +31,6 @@ ok = elev_u != meta["nodata_u2"]
 elev = elev_u.astype(np.float32) * np.float32(meta["elev_step"]) + np.float32(meta["elev0"])
 elev[~ok] = np.median(elev[ok]) if ok.any() else 0
 
-# Lambertian hillshade (gui/geo.py hillshade): rows run south, so dz/d(north) = -gradient along rows
 gy, gx = np.gradient(elev)
 gx /= dx
 gy /= -dy

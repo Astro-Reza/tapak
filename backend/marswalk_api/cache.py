@@ -101,7 +101,7 @@ class UpstashCache(NullCache):
             hit = self.command("GET", full)
             if hit is not None:
                 return json.loads(hit)
-        except Exception as err:  # cache is best effort
+        except Exception as err:
             log.warning("redis GET %s failed: %s", full, err)
             return loader()
         value = loader()
