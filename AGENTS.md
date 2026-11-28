@@ -16,7 +16,7 @@ TAPAK (repo `marswalk`): Mars EVA route planner. Vite, React 19, TypeScript 7 st
 
 ## Skills
 
-Tool-neutral skills go in `agents/skills/<name>/SKILL.md`. `CLAUDE.md` and `GEMINI.md` are one-line pointers to this file and must stay that way (`npm run check:agents`).
+Tool-neutral skills go in `agents/skills/<name>/SKILL.md`; `npm run sync:agents` copies them to `.claude/skills/` and CI fails if the copy is stale. Review a PR with `agents/skills/review-pr/SKILL.md`. `CLAUDE.md` and `GEMINI.md` are one-line pointers to this file and must stay that way (`npm run check:agents`).
 
 ## Rules that lint cannot enforce
 

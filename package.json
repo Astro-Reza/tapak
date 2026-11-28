@@ -11,6 +11,8 @@
     "typecheck": "tsc -b",
     "check:js-types": "node tools/checks/js-type-ratchet.mjs",
     "check:commits": "node tools/checks/commit-messages.mjs",
+    "sync:agents": "node scripts/sync-agent-skills.mjs",
+    "check:agent-skills": "node scripts/sync-agent-skills.mjs --check",
     "check:markdown": "node tools/checks/markdown-allowlist.mjs",
     "check:py-comments": "python3 tools/checks/no_py_comments.py",
     "lint": "node tools/lint/run.mjs",
