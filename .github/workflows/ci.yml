@@ -56,6 +56,23 @@ jobs:
       - name: Backend tests
         run: python -m pytest
 
+  commit-messages:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tools/checks/commit-messages.mjs "$BASE_SHA..$HEAD_SHA"
+
   pr-description:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
