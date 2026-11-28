@@ -14,7 +14,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChecklistPanel } from "@/components/marswalk/checklist-panel";
 import { HoldPanel } from "@/components/marswalk/hold-panel";
-import { ChecklistSkeleton, HoldPanelSkeleton, TimelineSkeleton } from "@/components/marswalk/hub-skeletons";
 import { Icon } from "@/components/marswalk/icons";
 import { Brackets, TimelineBar } from "@/components/marswalk/primitives";
 import { useToast } from "@/components/marswalk/toaster";
@@ -438,11 +437,9 @@ function PresetSettingsDialog({
 function HubSidebar({
   onToggle,
   onOpenSettings,
-  onOpenPreset,
 }: {
   onToggle?: () => void;
   onOpenSettings?: () => void;
-  onOpenPreset?: (preset: MissionPreset) => void;
 }) {
   const { update } = useMission();
   const toast = useToast();
@@ -483,7 +480,6 @@ function HubSidebar({
       scienceId: preset.scienceId,
       startLmst: preset.startLmst,
     });
-    onOpenPreset?.(preset);
   };
 
   const handleDeletePreset = (preset: MissionPreset) => {
@@ -704,16 +700,8 @@ export function HubScreen() {
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [isDragging, setIsDragging] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [isLoadingPreset, setIsLoadingPreset] = useState(false);
   const group = motionMs("stagger-group");
   const ticks = Array.from({ length: TIMELINE.minutes / TIMELINE.tickEvery + 1 }, (_, i) => i * TIMELINE.tickEvery);
-
-  const handleOpenPreset = (_preset: MissionPreset) => {
-    setIsLoadingPreset(true);
-    setTimeout(() => {
-      setIsLoadingPreset(false);
-    }, 750);
-  };
 
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
@@ -794,7 +782,6 @@ export function HubScreen() {
           <HubSidebar
             onToggle={() => setSidebarOpen(false)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onOpenPreset={handleOpenPreset}
           />
         </div>
 
@@ -815,13 +802,13 @@ export function HubScreen() {
               <ResizablePanelGroup key={wide ? "row" : "stack"} orientation={wide ? "horizontal" : "vertical"}>
                 <ResizablePanel id="hub-lists" defaultSize="72%" minSize="30%">
                   <div className="size-full min-h-0" data-tour="hub-checklist">
-                    {isLoadingPreset ? <ChecklistSkeleton /> : <ChecklistTabs delay={group} />}
+                    <ChecklistTabs delay={group} />
                   </div>
                 </ResizablePanel>
                 <ResizableHandle withHandle />
                 <ResizablePanel id="hub-hold" defaultSize="28%" minSize="14%">
                   <div className="size-full min-h-0" data-tour="hub-hold">
-                    {isLoadingPreset ? <HoldPanelSkeleton /> : <HoldPanel className={CARD} delay={group * 2} />}
+                    <HoldPanel className={CARD} delay={group * 2} />
                   </div>
                 </ResizablePanel>
               </ResizablePanelGroup>
@@ -830,9 +817,7 @@ export function HubScreen() {
             <ResizableHandle withHandle />
 
             <ResizablePanel id="hub-timeline" defaultSize="30%" minSize={96}>
-              {isLoadingPreset ? (
-                <TimelineSkeleton />
-              ) : (<div className="size-full min-h-0" data-tour="hub-timeline">
+              <div className="size-full min-h-0" data-tour="hub-timeline">
                 <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                   <CardHeader
                     title="During-EVA missions · timeline"
@@ -936,7 +921,7 @@ export function HubScreen() {
                     </div>
                   </ScrollArea>
                 </section>
-              </div>)}
+              </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>

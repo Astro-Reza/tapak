@@ -141,7 +141,7 @@ function EvaMapLoaded() {
           {view.position ? <p className="t-data-telemetry text-fg-secondary">{`${view.position.lat} · ${view.position.lon}`}</p> : null}
         </div>
         <Card className="-mx-lg shrink-0 rounded-none border-x-0 bg-raised">
-          <CardHeader title="Live telemetry" delay={group} />
+          <CardHeader title="Telemetry" meta="simulated · no suit link" delay={group} />
           <StatList className="px-md py-sm">
             <StatRow label="Heart rate" value={String(heartRate)} unit="bpm" />
             {view.telemetry.map((row) => (

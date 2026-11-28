@@ -8,7 +8,6 @@
   "src/engine/sync/channel.js": 2,
   "src/lib/motion.ts": 1,
   "src/screens/eva-map.tsx": 3,
-  "src/screens/hub.tsx": 1,
   "src/screens/landing.tsx": 1,
   "src/sim/mission.tsx": 2,
   "src/sim/top-bar.tsx": 1,

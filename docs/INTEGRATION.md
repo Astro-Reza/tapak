@@ -26,7 +26,7 @@ src/sim/      typed adapters between engine results and the UI
   load.ts         fetch + validate data files
   mission.tsx     MissionProvider: settings, planning (~1 s, off the first paint), EVA clock, light-time link
   view.ts         engine units → design-pixel view models and display strings (projection, layers, plan, EVA)
-  controls.tsx, status-strip.tsx, link-card.tsx, terrain-view.tsx (three.js)
+  controls.tsx, link-card.tsx, terrain-view.tsx (three.js)
         │
         ▼
 src/screens/  the leader's screens, now reading view models instead of src/data/mission.ts

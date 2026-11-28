@@ -15,6 +15,10 @@
 TAPAK is a route planner for single crewed surface excursions on Mars. It pairs stochastic route planning with Damon, a biomechanical walking model fine-tuned from KINESIS for Martian conditions. Users set a base, science goals, and mission limits, and the app returns an optimized route with an oxygen budget, radiation dose, walk-back margin, and an explained GO, CAUTION, or NO-GO verdict. To model Jezero Crater, TAPAK layers multiple NASA datasets: a 1-meter HiRISE terrain model and orthoimage, Perseverance MEDA temperature and pressure records, and a galactic cosmic ray dose model scaled by sky view. Its core contribution is a physics-derived walking cost. Because standard energy models rely on unsuited humans in Earth gravity, TAPAK replaces them with costs learned from musculoskeletal simulations. Driven by the fine-tuned policy via reinforcement learning, an 80-muscle leg model traverses synthetic terrain patches under Mars gravity and spacesuit mass. A gradient-boosted surrogate then translates these results into per-step energy expenditure, fall probability, and stability metrics for the route search.
 
 
+## What runs today
+
+The deployed app plans routes with an analytic walking-cost model. The learned Damon surrogate is implemented in `src/engine/models/` but not loaded yet, so route cost source reads "analytic" until the trained model is delivered. Terrain, oxygen, dose and the GO, CAUTION or NO-GO verdict are computed in the browser from the HiRISE data. Comms screens show dummy data unless `VITE_MARSWALK_API_URL` points at the backend. Debrief and EVA telemetry are simulated and labelled as such. The 3-minute walkthrough is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
 ## Run it
 
 ```bash
