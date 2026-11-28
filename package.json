@@ -10,7 +10,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "test": "node src/engine/test.mjs && node src/engine/integration.test.mjs && node src/sim/fov/fov.test.ts && node src/sim/fov/pass-track.test.ts && node src/sim/ar-package.test.ts && node api/link.test.mjs && node api/ar-comms.test.mjs && node test/tour.test.ts",
+    "test": "node src/engine/test.mjs && node src/engine/integration.test.mjs && node src/sim/fov/fov.test.ts && node src/sim/fov/pass-track.test.ts && node src/sim/ar-package.test.ts && node api/link.test.mjs && node api/ar-comms.test.mjs && node test/tour.test.ts && node test/pr-body.test.mjs",
     "test:tour": "node test/tour.test.ts",
     "test:e2e": "node test/run-all-e2e.mjs",
     "test:e2e:node": "node test/e2e-comms.test.mjs",
