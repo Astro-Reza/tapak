@@ -12,15 +12,19 @@ from __future__ import annotations
 
 import http.client
 import json
-import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import pytest
 
 from marswalk_api import create_app
-from marswalk_api.cache import NullCache, UpstashCache, get_cache, publish_ar_comms, set_cache
+from marswalk_api.cache import (
+    NullCache,
+    UpstashCache,
+    publish_ar_comms,
+    set_cache,
+)
 from marswalk_api.comms import format_ar_comms_payload, link_payload, passes_payload
-from marswalk_api.config import DEFAULT_RELAYS, Relay, Scenario
+from marswalk_api.config import DEFAULT_RELAYS, Scenario
 
 
 class FakeHTTPResponse:
@@ -34,13 +38,13 @@ class FakeHTTPResponse:
 
 class FakeRedisStore:
     def __init__(self):
-        self.kv: Dict[str, dict] = {}
-        self.published: List[Tuple[str, str]] = []
-        self.recorded_commands: List[List[str]] = []
+        self.kv: dict[str, dict] = {}
+        self.published: list[tuple[str, str]] = []
+        self.recorded_commands: list[list[str]] = []
         self.fail_attempts: int = 0
-        self.fail_status: Optional[int] = None
+        self.fail_status: int | None = None
 
-    def execute(self, cmd_args: List[str]) -> Any:
+    def execute(self, cmd_args: list[str]) -> Any:
         if not cmd_args:
             return None
         self.recorded_commands.append(cmd_args)
@@ -68,15 +72,15 @@ class FakeRedisStore:
 
 
 class FakeHTTPConnection:
-    def __init__(self, host: str, port: Optional[int] = None, timeout: float = 3.0, store: Optional[FakeRedisStore] = None):
+    def __init__(self, host: str, port: int | None = None, timeout: float = 3.0, store: FakeRedisStore | None = None):
         self.host = host
         self.port = port
         self.timeout = timeout
         self.store = store or FakeRedisStore()
-        self._last_resp: Optional[FakeHTTPResponse] = None
+        self._last_resp: FakeHTTPResponse | None = None
         self.closed = False
 
-    def request(self, method: str, url: str, body: Optional[str] = None, headers: Optional[dict] = None):
+    def request(self, method: str, url: str, body: str | None = None, headers: dict | None = None):
         if self.store.fail_attempts > 0:
             self.store.fail_attempts -= 1
             if self.store.fail_status:
@@ -104,7 +108,7 @@ def fake_redis() -> FakeRedisStore:
 
 @pytest.fixture
 def mock_cache(fake_redis: FakeRedisStore, monkeypatch) -> UpstashCache:
-    def fake_conn_factory(host: str, port: Optional[int] = None, timeout: float = 3.0):
+    def fake_conn_factory(host: str, port: int | None = None, timeout: float = 3.0):
         return FakeHTTPConnection(host, port=port, timeout=timeout, store=fake_redis)
 
     monkeypatch.setattr(http.client, "HTTPSConnection", fake_conn_factory)

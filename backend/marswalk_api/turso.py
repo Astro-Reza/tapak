@@ -23,10 +23,11 @@ import os
 import re
 import sqlite3
 import threading
-from typing import Any, Iterable, Iterator, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Any
 from urllib.parse import urlsplit
 
-Statement = Tuple[str, Sequence[Any]]
+Statement = tuple[str, Sequence[Any]]
 
 
 class TursoError(sqlite3.DatabaseError):
@@ -42,7 +43,7 @@ class Row:
 
     __slots__ = ("_cols", "_vals")
 
-    def __init__(self, cols: List[str], vals: List[Any]):
+    def __init__(self, cols: list[str], vals: list[Any]):
         self._cols = cols
         self._vals = vals
 
@@ -54,7 +55,7 @@ class Row:
                 raise IndexError(f"no such column: {key}") from None
         return self._vals[key]
 
-    def keys(self) -> List[str]:
+    def keys(self) -> list[str]:
         return list(self._cols)
 
     def __iter__(self) -> Iterator[Any]:
@@ -68,20 +69,20 @@ class Row:
 
 
 class Cursor:
-    def __init__(self, cols: List[str], rows: List[Row], rowcount: int, lastrowid: Optional[int]):
+    def __init__(self, cols: list[str], rows: list[Row], rowcount: int, lastrowid: int | None):
         self.description = [(c, None, None, None, None, None, None) for c in cols]
         self._rows = rows
         self._pos = 0
         self.rowcount = rowcount
         self.lastrowid = lastrowid
 
-    def fetchone(self) -> Optional[Row]:
+    def fetchone(self) -> Row | None:
         if self._pos >= len(self._rows):
             return None
         self._pos += 1
         return self._rows[self._pos - 1]
 
-    def fetchall(self) -> List[Row]:
+    def fetchall(self) -> list[Row]:
         out = self._rows[self._pos:]
         self._pos = len(self._rows)
         return out
@@ -129,7 +130,7 @@ def _cursor(result: dict) -> Cursor:
     return Cursor(cols, rows, int(result.get("affected_row_count", 0)), int(last) if last else None)
 
 
-def split_script(script: str) -> List[str]:
+def split_script(script: str) -> list[str]:
     """Split a schema file into statements. Drops comments and PRAGMAs.
 
     Only meant for plain DDL like schema_hub.sql (no triggers, no ';' or '--'
@@ -151,7 +152,7 @@ class TursoConnection:
     is reused across invocations while a serverless instance stays warm.
     """
 
-    def __init__(self, url: str, auth_token: Optional[str], timeout: float = 15.0):
+    def __init__(self, url: str, auth_token: str | None, timeout: float = 15.0):
         parts = urlsplit(re.sub(r"^(libsql|wss?)://", "https://", url.strip()))
         if parts.scheme not in ("https", "http") or not parts.hostname:
             raise ValueError(f"unsupported Turso URL: {url!r}")
@@ -160,11 +161,11 @@ class TursoConnection:
         self._port = parts.port
         self._token = auth_token
         self._timeout = timeout
-        self._http: Optional[http.client.HTTPConnection] = None
+        self._http: http.client.HTTPConnection | None = None
         self._lock = threading.Lock()
 
     @classmethod
-    def from_env(cls) -> "TursoConnection":
+    def from_env(cls) -> TursoConnection:
         url = os.environ.get("TURSO_DATABASE_URL")
         if not url:
             raise TursoError("TURSO_DATABASE_URL is not set")
@@ -175,7 +176,7 @@ class TursoConnection:
         cls = http.client.HTTPSConnection if self._scheme == "https" else http.client.HTTPConnection
         return cls(self._host, self._port, timeout=self._timeout)
 
-    def _pipeline(self, requests: List[dict]) -> List[dict]:
+    def _pipeline(self, requests: list[dict]) -> list[dict]:
         body = json.dumps({"requests": requests + [{"type": "close"}]})
         headers = {"Content-Type": "application/json"}
         if self._token:
@@ -210,12 +211,12 @@ class TursoConnection:
         res = self._pipeline([{"type": "execute", "stmt": _stmt(sql, params)}])[0]
         return _cursor(self._unwrap(res)["result"])
 
-    def query_many(self, statements: Iterable[Statement]) -> List[List[Row]]:
+    def query_many(self, statements: Iterable[Statement]) -> list[list[Row]]:
         """Run independent reads in one round-trip; returns each one's rows."""
         reqs = [{"type": "execute", "stmt": _stmt(sql, params)} for sql, params in statements]
         return [_cursor(self._unwrap(r)["result"]).fetchall() for r in self._pipeline(reqs)]
 
-    def batch(self, statements: Iterable[Statement]) -> List[Cursor]:
+    def batch(self, statements: Iterable[Statement]) -> list[Cursor]:
         """Run statements in one request and one transaction (all or nothing)."""
         stmts = [_stmt(sql, params) for sql, params in statements]
         if not stmts:
@@ -237,7 +238,7 @@ class TursoConnection:
     def executescript(self, script: str) -> None:
         self.batch((s, ()) for s in split_script(script))
 
-    def __enter__(self) -> "TursoConnection":
+    def __enter__(self) -> TursoConnection:
         return self
 
     def __exit__(self, *exc) -> None:
@@ -248,7 +249,7 @@ class TursoConnection:
 
     def close(self) -> None:
         """No-op: the shared keep-alive socket outlives a request on purpose."""
-        return None
+        return
 
     def shutdown(self) -> None:
         with self._lock:

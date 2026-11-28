@@ -40,9 +40,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             shutil.copyfile(DEFAULT_DB_PATH, tmp_db)
         app.config["HUB_DB_PATH"] = tmp_db
 
-    from .routes import bp
-
     from .hub_routes import hub_bp
+    from .routes import bp
 
     app.register_blueprint(bp)
     app.register_blueprint(hub_bp)

@@ -16,7 +16,8 @@ import json
 import logging
 import os
 import threading
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 from urllib.parse import urlsplit
 
 log = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ class UpstashCache(NullCache):
         self._port = parts.port
         self._token = token
         self._timeout = timeout
-        self._http: Optional[http.client.HTTPConnection] = None
+        self._http: http.client.HTTPConnection | None = None
         self._lock = threading.Lock()
 
     @classmethod
@@ -164,7 +165,7 @@ class UpstashCache(NullCache):
             }
 
 
-_cache: Optional[NullCache] = None
+_cache: NullCache | None = None
 
 
 def get_cache() -> NullCache:
@@ -175,7 +176,7 @@ def get_cache() -> NullCache:
     return _cache
 
 
-def set_cache(cache: Optional[NullCache]) -> None:
+def set_cache(cache: NullCache | None) -> None:
     """Override the process-wide cache (tests); None rebuilds from env."""
     global _cache
     _cache = cache

@@ -23,13 +23,10 @@ import pytest
 from marswalk_api import create_app
 from marswalk_api.comms import passes_payload
 from marswalk_api.config import DEFAULT_RELAYS, Relay, Scenario, Site
-from marswalk_api.link import atmos_loss_db, margin_db
+from marswalk_api.link import atmos_loss_db
 from marswalk_api.orbit import (
     azimuth_deg,
-    elevation_deg,
-    lat_lon_to_vec,
     relay_positions,
-    slant_range_km,
     topocentric_vectors,
 )
 

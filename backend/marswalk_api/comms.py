@@ -18,7 +18,14 @@ import numpy as np
 
 from . import layout
 from .config import SOL_S, LinkSide, Relay, Scenario
-from .link import GammaFit, SideResult, atmos_loss_db, evaluate_side, fit_gamma, margin_db
+from .link import (
+    GammaFit,
+    SideResult,
+    atmos_loss_db,
+    evaluate_side,
+    fit_gamma,
+    margin_db,
+)
 from .orbit import azimuth_deg, elevation_deg, relay_positions, slant_range_km
 
 MARS_HOUR_S = SOL_S / 24.0
@@ -123,7 +130,9 @@ def passes_payload(scn: Scenario) -> dict:
     t = _times(t0, SOL_S + 3 * MARS_HOUR_S, scn.step_s)
     els = elevations(scn, t)
     passes = find_passes(scn, t, els)
-    usable = lambda p: p.max_el >= theta_min
+
+    def usable(p):
+        return p.max_el >= theta_min
 
     current = [p for p in passes if p.end_s > 0][: scn.pass_list_len]
     next_usable = next((p for p in passes if p.start_s > 0 and usable(p)), None)

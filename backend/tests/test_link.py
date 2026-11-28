@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import math
+
 import numpy as np
 import pytest
 
 from marswalk_api import create_app
-from marswalk_api.config import DOWNLINK, UPLINK, LinkSide
-from marswalk_api.layout import MINUS, budget_chart, layout_waterfall
+from marswalk_api.config import DOWNLINK, UPLINK
+from marswalk_api.layout import MINUS, layout_waterfall
 from marswalk_api.link import (
-    ATMOS_FLOOR_DEG,
     GammaFit,
     SideResult,
     atmos_loss_db,
