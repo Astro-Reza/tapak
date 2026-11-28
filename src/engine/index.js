@@ -1,4 +1,3 @@
-// Public entry of the Marswalk science engine (ported unchanged from MARSWALK/app). Types: index.d.ts.
 export { SUIT, MARS_G, RADIATION, doseRate, weatherAt, envAt, profile, status, stationLpm, speedAt, MESSAGES } from './telemetry.js';
 export { findPath, planLoop, toCell, cellXZ } from './route.js';
 export { returnField, walkBackCheck, ringCells, reserveL } from './models/returnfield.js';

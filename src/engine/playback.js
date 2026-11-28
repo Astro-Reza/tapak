@@ -1,5 +1,3 @@
-// Position and consumables at EVA minute T along a planned profile. No rendering code.
-// Moved from MARSWALK/app main.js sampleAt() (same interpolation), made pure: no module state.
 import { stationLpm, SUIT } from './telemetry.js';
 import { toCell } from './route.js';
 import { reserveL } from './models/returnfield.js';
@@ -23,7 +21,6 @@ export function sampleAt(prof, T, s = SUIT) {
     o2: b.o2 - dwellO2 + (T - arrive) * stationLpm(s), dist: b.dist, slope: b.slope, rate: stationLpm(s) };
 }
 
-// O2 litres spare above the walk-back reserve at position `now` (as the HUD's "walk-back" readout).
 export function walkBackMargin(grid, field, now, s = SUIT) {
   const [r, c] = toCell(grid, now.x, now.z);
   return (s.o2CapacityL - now.o2) - field.cost[r * grid.cols + c] - reserveL(s);

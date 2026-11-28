@@ -1,5 +1,3 @@
-// Checks api/link.js (the Vercel relay) against a fake Upstash REST pipeline, and drives the real createLink
-// client through it. The fake implements only the 5 Redis commands the function uses; real Upstash is not called.
 import assert from 'node:assert/strict';
 import { createLinkHandler } from './link.js';
 import { createLink } from '../src/engine/index.js';
@@ -31,13 +29,11 @@ const handle = createLinkHandler({ fetchFn: store.fetchFn, now, env: () => env }
 const get = (after = 0) => handle(new Request(`https://tapak.example/link?after=${after}`)).then((r) => r.json());
 const post = (body) => handle(new Request('https://tapak.example/link', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }));
 
-// 1. Not connected to Redis yet: GET says so (the site then stops polling), POST refuses.
 const bare = createLinkHandler({ fetchFn: store.fetchFn, now, env: () => ({}) });
 assert.deepEqual(await (await bare(new Request('https://x/link'))).json(), { messages: [], configured: false });
 assert.equal((await bare(new Request('https://x/link', { method: 'POST', body: '{}' }))).status, 503);
 
-// 2. Store and read back, ages from the function's clock, cursors, refusals, size and count limits.
-const phoneClock = clock + 600e3; // the phone's clock is 10 min off: never used for timing
+const phoneClock = clock + 600e3;
 assert.equal((await post({ type: 'status', payload: { t: 12, km: 0.4 }, from: 'astronaut', sentAt: phoneClock, deliverAt: phoneClock + 5000 })).status, 204);
 for (const bad of ['{', { type: 'hack', from: 'x', sentAt: 1, deliverAt: 1 }, { type: 'plan', from: 'x' }]) assert.equal((await post(bad)).status, 400);
 assert.equal((await post('x'.repeat((1 << 20) + 1))).status, 413);
@@ -52,7 +48,6 @@ clock += 11 * 60e3;
 assert.equal((await get()).messages.length, 0, 'messages older than 10 min are not served');
 assert.equal((await handle(new Request('https://x/link', { method: 'DELETE' }))).status, 405);
 
-// 3. The real client through the function: the master hears a delayed status; a host without a store stops the polling.
 const relay = 'https://tapak.example';
 const routed = (h) => (url, init) => h(new Request(url, init));
 const heard = [];
