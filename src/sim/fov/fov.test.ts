@@ -1,4 +1,3 @@
-// FoV movement + camera tests (pure modules, no browser). Run: node src/sim/fov/fov.test.ts (part of npm test)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -21,7 +20,6 @@ const ev = result.modes.efficient;
 const prof = ev.prof!, end = ev.end!, s = result.s;
 const near = (a: number, b: number, eps: number, msg: string) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} vs ${b}`);
 
-// 1. Terrain height: exact on grid nodes, bilinear between them.
 {
   const r = 200, c = 250;
   const x = grid.x0 + c * grid.cell[0], z = grid.z0 + r * grid.cell[1];
@@ -32,7 +30,6 @@ const near = (a: number, b: number, eps: number, msg: string) => assert.ok(Math.
   for (const p of prof) near(heightAt(grid, p.x, p.z), p.y, 1.5, `route point ${p.i} height vs engine elevation`);
 }
 
-// 2. Delta-time clock: frame-rate independent, clamped to [0, end].
 {
   let a = 30;
   for (let i = 0; i < 144; i++) a = advanceT(a, 1 / 144, 60, end.t);
@@ -41,7 +38,6 @@ const near = (a: number, b: number, eps: number, msg: string) => assert.ok(Math.
   assert.equal(advanceT(0, -1, 60, end.t), 0);
 }
 
-// 3. Follow route, start -> every waypoint -> end, at 30 / 60 / 144 fps: same samples as the engine.
 const arrivals = [0, ...ev.plan.legs.slice(1).map((l) => prof.findIndex((p) => p.i === l.startIdx)), prof.length - 1];
 for (const fps of [30, 60, 144]) {
   let T = 0, lastDist = 0, reached = 0, steps = 0;
@@ -52,12 +48,10 @@ for (const fps of [30, 60, 144]) {
     const sm = r.step.sample;
     assert.ok(sm.dist >= lastDist - 1e-9, "never walks backwards");
     lastDist = sm.dist;
-    // on the computed route: the walker never invents geometry
     const on = pointAtDist(prof, sm.dist);
     near(Math.hypot(on.x - sm.x, on.z - sm.z), 0, 0.05, `on route at ${sm.dist.toFixed(1)} m`);
     const want = arrivals[reached];
     if (want != null && sm.dist >= prof[want].dist - 1e-6) reached++;
-    // science engine untouched: O2 is exactly the engine's at that clock
     assert.equal(sm.o2, sampleAt(prof, T, s).o2);
     assert.ok(r.step.walkMps >= 0 && r.step.walkMps < 3, `walking pace ${r.step.walkMps} m/s is human`);
     assert.ok(steps < 1e6);
@@ -68,7 +62,6 @@ for (const fps of [30, 60, 144]) {
   near(last.o2, end.o2, 1e-6, `${fps} fps: O2 at the end matches the plan`);
 }
 
-// 4. Heading follows route geometry; look never changes position or walking direction.
 {
   for (let d = 0; d < end.dist; d += 25) assert.notEqual(routeHeading(prof, d), null, `heading defined at ${d} m`);
   const a = pointAtDist(prof, 100), b = pointAtDist(prof, 120);
@@ -85,7 +78,6 @@ for (const fps of [30, 60, 144]) {
   assert.equal(up.roll, 0);
 }
 
-// 5. Head bob: bounded, proportional to pace, zero when stationary or Off, frame-rate independent.
 {
   const run = (fps: number, secs: number, mps: number, intensity: number, from: Bob = BOB_REST) => {
     let b = from, vmax = 0, lmax = 0;
@@ -107,13 +99,11 @@ for (const fps of [30, 60, 144]) {
   assert.deepEqual(run(60, 3, 0, 1, full.b).b, BOB_REST, "standing still fades to zero");
   const a30 = run(30, 0.5, 1.2, 1).b.amp, a144 = run(144, 0.5, 1.2, 1).b.amp;
   near(a30, a144, 1e-9, "bob ease is frame-rate independent");
-  // presentation only: bob moves the eye a few cm, never the body or the clock
   const body = { x: 0, z: 0, ground: 0, heading: 0 };
   const cam = composeCamera(body, 0, { yaw: 0, pitch: 0 }, full.b);
   assert.ok(Math.hypot(cam.x, cam.z) <= 0.012 + 1e-9 && Math.abs(cam.y - EYE_M) <= 0.028 + 1e-9);
 }
 
-// 6. Free explore: walks where you look, never faster on diagonals, never off the terrain.
 {
   const bounds = terrainBounds(app.terrain.size);
   const east = stepExplore({ x: 0, z: 0 }, { forward: 1, right: 0, fast: false }, Math.PI / 2, 1, bounds);
@@ -127,7 +117,6 @@ for (const fps of [30, 60, 144]) {
   assert.ok(bounds.maxX < app.terrain.size[0] / 2, "edge sits inside the mesh");
 }
 
-// 7. Phase 4 rule: physical movement counts as progress only when tracked AND calibrated.
 {
   const frame = (tracking: PoseFrame["tracking"]): PoseFrame => ({ pose: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, tracking, at: 0 });
   const cal = (residualM: number) => ({ residualM, toWorld: () => frame("normal").pose });

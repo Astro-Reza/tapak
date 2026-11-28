@@ -2,21 +2,12 @@ import type { ProfileSample, Sample, Suit } from "@/engine";
 import { sampleAt } from "../../engine/index.js";
 import { bearing, type WorldXZ } from "./world.ts";
 
-/**
- * Layer 2 · astronaut route position. Progress is the mission clock T (EVA minutes), exactly as in
- * MARSWALK/app stepWalk(): the engine profile maps T to distance along the computed route, so
- * position, O₂ and dose come from the same sample the science engine uses. No route geometry is made up here.
- */
-
-/** Simulation rates, simulated seconds per real second (the original app offered 30–900×). */
 export const WALK_RATES = [1, 10, 60, 240] as const;
 export type WalkRate = (typeof WALK_RATES)[number];
 
-/** Advances the clock by real seconds × rate. Frame-rate independent: N small steps equal one big one. */
 export const advanceT = (T: number, dtSec: number, rate: number, endT: number) =>
   Math.min(endT, Math.max(0, T + (dtSec * rate) / 60));
 
-/** Point on the route polyline at a distance along it (metres), by binary search on the profile. */
 export function pointAtDist(prof: ProfileSample[], d: number): WorldXZ {
   if (d <= prof[0].dist) return { x: prof[0].x, z: prof[0].z };
   const last = prof[prof.length - 1];
@@ -32,11 +23,6 @@ export function pointAtDist(prof: ProfileSample[], d: number): WorldXZ {
   return { x: a.x + f * (b.x - a.x), z: a.z + f * (b.z - a.z) };
 }
 
-/**
- * Walking direction (bearing, rad) at a distance: towards the route point `ahead` metres on.
- * The look-ahead smooths the 4 m grid path's zig-zag; near the end it looks back along the last stretch.
- * Returns null on a zero-length route.
- */
 export function routeHeading(prof: ProfileSample[], dist: number, ahead = 20): number | null {
   const total = prof[prof.length - 1].dist;
   const d0 = Math.min(dist, Math.max(total - ahead, 0));
@@ -48,11 +34,9 @@ export function routeHeading(prof: ProfileSample[], dist: number, ahead = 20): n
 
 export type RouteStep = {
   sample: Sample;
-  /** the astronaut's own pace in simulated m/s (0 while paused or at a science stop) */
   walkMps: number;
 };
 
-/** One route-follow step: new clock, engine sample and walking pace. */
 export function stepRoute(prof: ProfileSample[], s: Suit, T: number, dtSec: number, rate: number, endT: number): { T: number; step: RouteStep } {
   const before = sampleAt(prof, T, s);
   const T1 = advanceT(T, dtSec, rate, endT);

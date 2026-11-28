@@ -259,7 +259,6 @@ export const TOUR_STEPS: readonly TourStepConfig[] = [
 
 export const SCREEN_STEPS: Record<Route, readonly number[]> = {
   landing: [],
-  // 19-21 were added later; ids 4-18 are wired into STEP_FINAL_ID logic, so they stay put.
   hub: [1, 2, 3, 19, 20, 21],
   plan: [4, 5, 22, 23],
   eva: [6, 7, 8, 9, 10, 11, 12],
