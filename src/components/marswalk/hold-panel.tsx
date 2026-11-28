@@ -5,10 +5,6 @@ import { HOLD_CRITERIA, type HoldCriterion, type HoldStatus } from "@/data/eva-c
 import { headerDelay, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/**
- * How firm each limit is. Words only: status colors are reserved for
- * live safety state, and a limit's provenance is not one.
- */
 const STATUS: Record<HoldStatus, { label: string; heading: string }> = {
   sourced: { label: "Sourced", heading: "Sourced limits" },
   margin: { label: "Needs margin", heading: "Sourced, margin is a mission rule" },
@@ -16,10 +12,6 @@ const STATUS: Record<HoldStatus, { label: string; heading: string }> = {
 };
 const ORDER: HoldStatus[] = ["sourced", "margin", "rule"];
 
-/**
- * Hold and abort criteria as a panel body (no card frame of its own).
- * Reference only: nothing here is ticked.
- */
 export function HoldPanel({
   criteria = HOLD_CRITERIA,
   className,

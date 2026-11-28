@@ -3,11 +3,6 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn/ui Tabs as the Marswalk nav tab: equal columns on a hairline, the
- * selected tab one surface step up with the 3 px brand underline (`.mw-tab`,
- * DESIGN-MOTION.md pattern 5). Panels appear on the first frame.
- */
 function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col", className)} {...props} />;
 }

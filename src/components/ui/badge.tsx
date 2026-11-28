@@ -3,7 +3,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-/** shadcn/ui Badge. `status` is the Figma "Status Chip", `tag` the "Map Tag". */
 const badgeVariants = cva("inline-flex shrink-0 items-center whitespace-nowrap rounded-pill border", {
   variants: {
     variant: {

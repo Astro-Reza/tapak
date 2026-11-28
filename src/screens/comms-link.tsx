@@ -25,12 +25,8 @@ import { cn } from "@/lib/utils";
 
 type Link = CommsLinkData["link"];
 
-/* ---------- Sky dome ---------- */
-
-/** Dome geometry in chart pixels: site at (440, 396), horizon to zenith = 360 px. */
 const DOME = { cx: 440, cy: 396, r: 360, step: 3 };
 const rad = (deg: number) => (deg * Math.PI) / 180;
-/** Point on the dome edge; `sweep` runs 0° (west horizon) over the zenith to 180°. */
 const edge = (sweep: number) =>
   `${(DOME.cx - DOME.r * Math.cos(rad(sweep))).toFixed(2)} ${(DOME.cy - DOME.r * Math.sin(rad(sweep))).toFixed(2)}`;
 
@@ -50,11 +46,6 @@ const ELEVATION_LABELS = [
   { label: "90°", left: 429, top: 11.5 },
 ];
 
-/**
- * Half-dome from horizon to zenith. Each 3° wedge is shaded on the link ramp by
- * the uplink margin at that elevation; below θmin it is shaded as outage, with a
- * dashed danger boundary. The live relay carries the signature brackets.
- */
 function SkyDome({ link, className }: { link: Link; className?: string }) {
   const wedges = Array.from({ length: 180 / DOME.step }, (_, i) => {
     const shade = link.wedgeShade[i < 30 ? i : 59 - i];
@@ -75,7 +66,6 @@ function SkyDome({ link, className }: { link: Link; className?: string }) {
       <svg width={878} height={432} viewBox="0 0 878 432" fill="none" aria-hidden="true" className="absolute top-0 left-0">
         <path d={`M${edge(0)}A${DOME.r} ${DOME.r} 0 0 1 ${edge(180)}Z`} fill="var(--data-link-low)" />
       </svg>
-      {/* margin wedges reveal with the layer scan */}
       <svg width={878} height={432} viewBox="0 0 878 432" fill="none" aria-hidden="true" className="mw-scan-in absolute top-0 left-0">
         {wedges}
       </svg>
@@ -94,7 +84,6 @@ function SkyDome({ link, className }: { link: Link; className?: string }) {
             strokeDasharray="6 5"
           />
         ))}
-        {/* MRS-L1 pass track, max 29° */}
         <path
           d="M732.327 354.916C537.442 185.505 343.095 182.113 149.285 344.739"
           stroke="var(--text-primary)"
@@ -132,8 +121,6 @@ function SkyDome({ link, className }: { link: Link; className?: string }) {
   );
 }
 
-/* ---------- Gamma PDF of pass elevation ---------- */
-
 const PDF = { x0: 24, x1: 390, base: 150, peak: 98.5 };
 
 function GammaPdf({ link, className }: { link: Link; className?: string }) {
@@ -152,7 +139,6 @@ function GammaPdf({ link, className }: { link: Link; className?: string }) {
   return (
     <Fit width={413} height={180} className={className}>
       <svg width={413} height={180} viewBox="0 0 413 180" fill="none" aria-hidden="true" className="absolute top-0 left-0">
-        {/* P_out = F(θmin): share of in-view time below threshold */}
         <path
           d={`M${curve(uplinkThetaMin)}V${PDF.base}H${PDF.x0}Z`}
           fill="var(--status-danger)"
@@ -189,19 +175,12 @@ function GammaPdf({ link, className }: { link: Link; className?: string }) {
   );
 }
 
-/* ---------- Candlestick link budget ---------- */
-
 const candleTone = {
   gain: { body: "bg-budget-gain", text: "text-budget-gain", wick: "bg-budget-gain" },
   loss: { body: "bg-budget-loss", text: "text-budget-loss", wick: "bg-budget-loss" },
   result: { body: "border-2 border-fg bg-panel", text: "text-fg", wick: "bg-fg" },
 };
 
-/**
- * One direction of the link. Each stage is a candle, read left to right; the
- * body is the stage value at E[θ], the wick its spread over Q1–Q3. Candle colors
- * mean "adds dB" or "removes dB" only; the verdict is the status chip.
- */
 function BudgetCard({
   budget,
   meanElevation,
@@ -258,7 +237,6 @@ function BudgetCard({
             </span>
           ))}
 
-          {/* Candles build left to right with flash-in, 50 ms stagger */}
           {budget.stages.map((stage, i) => {
             const tone = candleTone[stage.kind];
             return (
@@ -324,12 +302,9 @@ function BudgetCard({
   );
 }
 
-/** Collapsed drawer: only its grab line shows at the bottom edge. */
 const PEEK = "40px";
-/** Raised drawer: share of the viewport height it covers. The content is full height and the closed 1 - OPEN is padded off. */
 const OPEN = 0.88;
 
-/** Tailwind `lg`: below it the panels stack in a scrolling column instead of resizable rows. */
 const WIDE = "(min-width: 1024px)";
 function useWide(): boolean {
   return useSyncExternalStore(
@@ -342,14 +317,8 @@ function useWide(): boolean {
   );
 }
 
-/** Panels stand clean in the drawer; only the resizable handles separate them. */
 const PANEL = "flex size-full min-h-0 min-w-0 flex-col text-fg";
 
-/**
- * 05 · Comms · Link Budget. All values are modelled, not measured. The view is
- * a drawer over the 3D relay-pass view. It rests as a thin line at the bottom edge;
- * drag or tap the line to raise it. Its panels are resizable like the Hub.
- */
 export function CommsLinkScreen() {
   const { data, source } = useCommsLink();
   const { link, budgets } = data;
@@ -360,20 +329,11 @@ export function CommsLinkScreen() {
 
   let tourTarget: string | null = null;
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
     const tour = useTour();
     tourTarget = tour.activeStep?.targetSelector ?? null;
   } catch {
-    // Tour may not be mounted in pure tests
   }
 
-  // Drive the drawer from the tour step's *target* rather than its numeric id,
-  // so renumbering the tour can't desync it. The sky map lives inside the
-  // drawer, so it must be open; the comms-switch only renders while the drawer
-  // is peeking and the pass list sits behind it, so those need it collapsed.
-  // The drawer also collapses again when the tour ends.
-  // `snap` is a dependency so the required state is re-asserted if the drawer
-  // library overwrites it while it finishes initialising its snap points.
   const wantSnap =
     tourTarget === '[data-tour="sky-dome"]'
       ? OPEN
@@ -433,7 +393,6 @@ export function CommsLinkScreen() {
 
   return (
     <>
-      {/* The pass prediction screen stays underneath the drawer. */}
       <div className="h-full" style={{ paddingBottom: PEEK }}>
         <CommsPassesScreen />
       </div>

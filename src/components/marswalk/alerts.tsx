@@ -4,10 +4,6 @@ import { cn } from "@/lib/utils";
 import { stagger, motionMs } from "@/lib/motion";
 import { Icon } from "./icons";
 
-/**
- * Hazard alert. Complete and readable on frame one, with no build or stagger.
- * Emphasis follows: the danger border flashes off and on twice, then holds.
- */
 export function HazardAlert({
   title,
   body,
@@ -46,11 +42,6 @@ const verdictTone: Record<Verdict, { text: string; edge: string }> = {
   "NO-GO": { text: "text-danger", edge: "border-danger" },
 };
 
-/**
- * Planner verdict (verdict stamp, pattern 13). A quiet panel with a 4 px status
- * edge. The word is visible from the first frame; the plate wipes in behind it
- * and the reasons follow as a staggered list. A planning aid, not a guarantee.
- */
 export function VerdictBanner({
   verdict,
   reasons,
