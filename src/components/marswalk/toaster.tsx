@@ -9,7 +9,6 @@ type ToastFn = (message: string, options?: { safety?: boolean }) => void;
 
 const ToastContext = createContext<ToastFn>(() => {});
 
-/** Status line (pattern 16). Comms or safety messages skip the text decode. */
 export function useToast(): ToastFn {
   return useContext(ToastContext);
 }

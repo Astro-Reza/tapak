@@ -1,10 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
 
-/**
- * Marswalk line icons (Figma "Icon/*"): 24 px grid, 2 px square stroke.
- * Path data is exported from the Figma components. They take `currentColor`,
- * so recolor them with a text color token.
- */
 const stroke = {
   stroke: "currentColor",
   strokeWidth: 2,

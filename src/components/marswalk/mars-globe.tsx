@@ -14,18 +14,11 @@ import { useToast } from "./toaster";
 
 const texture = (file: string) => `${import.meta.env.BASE_URL}textures/${file}`;
 
-/** Camera distance in Mars radii: home view and the zoom limits. */
 const VIEW = { home: 4.4, min: 1.6, max: 7, fov: 32 };
 const ORBIT_SEGMENTS = 256;
 
 type GlobeSite = { latDeg: number; lonDeg: number; localSolarHour: number };
 
-/**
- * Mars and its relay constellation in 3D (three.js). Drag to turn the globe
- * (it coasts to a stop), pinch or scroll to zoom, double-click to fly to a spot.
- * The scene is a snapshot at the screen's mission time, so nothing moves on
- * its own and a frame is drawn only while the view moves. Labels are DOM markers placed over the canvas each frame.
- */
 export default function MarsGlobe({
   site,
   relays,
@@ -40,7 +33,6 @@ export default function MarsGlobe({
   siteLabel?: string;
   siteOpen?: boolean;
   onToggleSite?: () => void;
-  /** Panel born from the site marker while `siteOpen`. */
   sitePanel?: ReactNode;
   className?: string;
 }) {
@@ -86,7 +78,6 @@ export default function MarsGlobe({
     }
 
     let disposed = false;
-    // A lost context (GPU reset, out of memory) cannot draw again: show the fallback instead of a dead canvas.
     const onContextLost = () => setFailed(true);
     canvas.addEventListener("webglcontextlost", onContextLost);
     const owned: { dispose: () => void }[] = [];
@@ -102,7 +93,6 @@ export default function MarsGlobe({
     scene.background = token("--surface-top-bar");
     const camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.1, 200);
 
-    // Sun over the meridian where it is local noon, so the site's time of day reads on the globe.
     const sun = new THREE.DirectionalLight(token("--text-primary"), 3);
     sun.position.copy(vec(latLonToVec(0, site.lonDeg - (site.localSolarHour - 12) * 15, 10)));
     scene.add(sun, new THREE.AmbientLight(token("--text-primary"), 0.45));
@@ -116,7 +106,6 @@ export default function MarsGlobe({
     );
     scene.add(new THREE.Mesh(own(new THREE.SphereGeometry(90, 48, 24)), starsMaterial));
 
-    // One line per orbital plane; the plane of the relay in view is the brightest.
     const planes = new Map<string, { orbit: RelayOrbit; live: boolean }>();
     for (const item of tracked) {
       const { relay } = item;
@@ -149,7 +138,6 @@ export default function MarsGlobe({
       scene.add(dot);
       dotMeshes.push(dot);
 
-      // Line of sight from the site to this relay
       const geometry = own(new THREE.BufferGeometry().setFromPoints([sitePoint, relayPoints[i]]));
       const line = new THREE.Line(geometry, linkMaterial);
       line.visible = tracked[i]?.inView ?? false;
@@ -157,7 +145,6 @@ export default function MarsGlobe({
       losLines.push(line);
     });
 
-    /* ----- labels: project to the canvas, hide behind the planet ----- */
     const projected = new THREE.Vector3();
     const ray = new THREE.Vector3();
     const hidden = (point: THREE.Vector3) => {
@@ -185,8 +172,6 @@ export default function MarsGlobe({
       relayPoints.forEach((point, i) => place(point, relayRefs.current[i]));
     };
 
-    /* ----- textures (8k equirectangular, shrunk to what the GPU takes) ----- */
-    // Full 8k (about 170 MB on the GPU with mipmaps) only on desktop-class hardware; 4k elsewhere.
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
     const roomy = renderer.capabilities.maxTextureSize >= 16384 && memory >= 8;
     const load = (file: string, limit: number, apply: (map: THREE.Texture) => void) => {
@@ -224,24 +209,20 @@ export default function MarsGlobe({
       starsMaterial.needsUpdate = true;
     });
 
-    /* ----- camera ----- */
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false;
     controls.minDistance = VIEW.min;
     controls.maxDistance = VIEW.max;
-    // Weighty, Earth-style feel: the globe coasts after a drag and the wheel eases in.
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.zoomSpeed = 0.7;
     controls.rotateSpeed = 0.6;
     controls.addEventListener("change", () => {
-      // Turn slower the closer you are, so a drag moves the ground under the cursor about 1:1.
       controls.rotateSpeed = THREE.MathUtils.clamp((camera.position.length() - 1) * 0.28, 0.08, 0.7);
       render();
       wake();
     });
 
-    // Frames are drawn while playing, or while something moves (drag, flight).
     let raf = 0;
     let cancelFlight = () => {};
     let flying = false;
@@ -315,17 +296,13 @@ export default function MarsGlobe({
     };
     wakeRef.current = wake;
     controls.addEventListener("start", () => {
-      cancelFlight(); // grabbing the globe always wins over a flight in progress
+      cancelFlight();
       flying = false;
       goal.distance = camera.position.length();
       wake();
     });
     controls.addEventListener("end", wake);
 
-    /**
-     * Fly the camera to `to` (a position on the view sphere): turn along the great circle while the
-     * distance eases, lifting a little on long hops so the planet stays in view, like Google Earth.
-     */
     const goal = { distance: camera.position.length() };
     const flyTo = (to: THREE.Vector3, ms = flyMs()) => {
       cancelFlight();
@@ -339,7 +316,6 @@ export default function MarsGlobe({
       const rotation = new THREE.Quaternion().setFromUnitVectors(a, b);
       const none = new THREE.Quaternion();
       const lift = Math.min(angle, Math.PI) * 0.45 * Math.max(d0, d1);
-      // Longer hops take longer (up to the full flight time); short nudges use the step time.
       const time = angle < 0.02 && Math.abs(d1 - d0) < 0.02 ? 0 : Math.max(stepMs(), ms * Math.min(1, 0.35 + Math.max(angle / 1.6, Math.abs(d1 - d0) / (VIEW.max - VIEW.min))));
       flying = true;
       controls.target.set(0, 0, 0);
@@ -361,19 +337,16 @@ export default function MarsGlobe({
       );
     };
 
-    // Home: the site a little left of center, so its panel has room to open to the right.
     const home = vec(latLonToVec(site.latDeg - 6, site.lonDeg + 20, VIEW.home));
     const reset = () => flyTo(home);
     view.current = {
       reset,
-      // Repeated taps accumulate from the target distance, not the mid-flight one.
       zoom: (factor) => {
         const distance = THREE.MathUtils.clamp(goal.distance * factor, VIEW.min, VIEW.max);
         flyTo(camera.position.clone().setLength(distance), stepMs());
       },
     };
 
-    // Double-click: fly to that spot on the surface and move in on it.
     const caster = new THREE.Raycaster();
     const onDouble = (event: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -392,7 +365,6 @@ export default function MarsGlobe({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      // Keep the whole globe in a narrow frame: the field of view is vertical.
       const half = Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2));
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half / Math.min(camera.aspect, 1)));
       camera.updateProjectionMatrix();
@@ -400,7 +372,6 @@ export default function MarsGlobe({
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    // Intro: start high above the home direction and settle in.
     camera.position.copy(home).setLength(VIEW.max);
     camera.lookAt(0, 0, 0);
     goal.distance = VIEW.max;
@@ -471,7 +442,6 @@ export default function MarsGlobe({
         </div>
       </div>
 
-      {/* Orbit simulation playback & speed HUD */}
       <div className="absolute left-lg bottom-lg z-10 flex items-center gap-xs rounded-sm border border-line-subtle bg-top-bar/90 px-sm py-xs backdrop-blur-sm md:left-xl">
         <Button
           variant="ghost"

@@ -54,11 +54,6 @@ function Tabs({
   );
 }
 
-/**
- * Global header, 80 px on wide screens. Stays put during screen changes so the
- * astronaut never loses it. Below 1024 px the tabs move to a second
- * row. The link chip mirrors the relay link verdict.
- */
 export function TopBar({
   route,
   clock,
@@ -70,7 +65,6 @@ export function TopBar({
   route: Route;
   clock: string;
   linkStatus?: Status;
-  /** live suit device line, e.g. "Suit live · 0.41 km" (the Marswalk AR phone on the relay) */
   suit?: string;
   onNavigate: (route: Route) => void;
   onHelp?: () => void;
@@ -107,7 +101,6 @@ export function TopBar({
             <p className="hidden whitespace-nowrap t-data-telemetry text-[17.5px] text-fg-secondary xl:block">{MISSION.relay}</p>
             <span className="origin-right scale-[0.94]"><StatusChip status={linkStatus} /></span>
           </div>
-          {/* Final-step Replay Help button (56px touch target for gloved fingers) */}
           <button
             type="button"
             data-tour="help-button"

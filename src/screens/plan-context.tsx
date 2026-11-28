@@ -28,11 +28,6 @@ import {
 } from "@/sim/context";
 import type { StatView } from "@/sim/view";
 
-/**
- * The dataset GUI's side tabs (gui/app.py: Probe, Profile, Compare, Rovers, Weather, Search) for the Plan rail.
- * Layer visibility and opacity stay in the map's layer panel, so these tabs only read and explain.
- */
-
 export type LonLat = [number, number];
 export type GetRaster = (meta: RasterMeta) => Promise<Raster>;
 
@@ -62,11 +57,8 @@ function Panel({ title, sub = "", children }: { title: string; sub?: string; chi
 const Hint = ({ children }: { children: ReactNode }) => <p className="t-body-s text-fg-muted">{children}</p>;
 const Credit = ({ children }: { children: ReactNode }) => <p className="t-caption text-fg-muted">{children}</p>;
 
-/* ---------- a small line chart ---------- */
-
 const CW = 296, CH = 132, PL = 8, PR = 8, PT = 20, PB = 22;
 
-/** Line over x with gaps for missing values. `tone` splits the line into coloured runs (profile bands). */
 function Chart({
   x,
   y,
@@ -113,7 +105,6 @@ function Chart({
       const t = tone?.(i) ?? "text-fg";
       const pt = `${px(x[i]).toFixed(1)} ${py(v).toFixed(1)}`;
       if (!cur || cur.tone !== t) {
-        // continue from the previous point so runs of different tone join up
         cur = { d: last ? `M${last} L${pt}` : `M${pt}`, tone: t };
         paths.push(cur);
       } else cur.d += ` L${pt}`;
@@ -154,11 +145,8 @@ function Chart({
   );
 }
 
-/* ---------- Probe ---------- */
-
 type ProbeRow = { id: string; name: string; value: string; pixel: string };
 
-/** Every catalog layer at the clicked point, finest first, with the best elevation on top (the GUI's Probe tab). */
 export function ProbePanel({
   point,
   metas,
@@ -254,11 +242,8 @@ export function ProbePanel({
   );
 }
 
-/* ---------- Profile ---------- */
-
 const BAND_TONE: Record<ProfileBand, string> = { fine: "text-brand", ctx: "text-fg", mid: "text-fg-secondary", coarse: "text-fg-muted" };
 
-/** Elevation along the line drawn with the Profile tool, each run coloured by the DEM it came from. */
 export function ProfilePanel({ ends, prof }: { ends: [LonLat, LonLat] | null; prof: Profile | null }) {
   const km = useMemo(() => (prof ? Float64Array.from(prof.d, (v) => v / 1000) : null), [prof]);
   const tone = useMemo(() => (prof ? (i: number) => BAND_TONE[prof.band[i]] : undefined), [prof]);
@@ -299,9 +284,6 @@ export function ProfilePanel({ ends, prof }: { ends: [LonLat, LonLat] | null; pr
   );
 }
 
-/* ---------- Compare ---------- */
-
-/** Two layers over the region drawn with the Region tool: density plot, correlation and a fit (the GUI's Compare tab). */
 export function ComparePanel({ region, metas, getRaster }: { region: Region | null; metas: RasterMeta[]; getRaster: GetRaster }) {
   const overlapping = useMemo(
     () => (region ? metas.filter((m) => m.bounds[0] < region.e && m.bounds[1] > region.w && m.bounds[2] < region.n && m.bounds[3] > region.s) : []),
@@ -435,8 +417,6 @@ function Density({ cmp, xName, yName }: { cmp: NonNullable<ReturnType<typeof com
   );
 }
 
-/* ---------- Rovers ---------- */
-
 export function RoversPanel({ rovers, onShow }: { rovers: Rover[]; onShow: (r: Rover) => void }) {
   return (
     <Panel title="Rovers" sub="Perseverance and Curiosity traverses">
@@ -473,11 +453,8 @@ function RoverCard({ rover, onShow }: { rover: Rover; onShow: () => void }) {
   );
 }
 
-/* ---------- Weather ---------- */
-
 const HOURS = Array.from({ length: 24 }, (_, i) => i + 0.5);
 
-/** MEDA hourly medians at Jezero, with the planned EVA start marked. */
 export function WeatherPanel({ weather, startLmst }: { weather: Weather; startLmst: number }) {
   const [sol, setSol] = useState("typical");
   const day = sol === "typical" ? weather.typical_day : weather.by_sol[sol];
@@ -510,9 +487,6 @@ export function WeatherPanel({ weather, startLmst }: { weather: Weather; startLm
   );
 }
 
-/* ---------- Search ---------- */
-
-/** The GUI's glossary: layers, instruments, terms and places, with a jump to the map where an entry has one. */
 export function SearchPanel({
   entries,
   kinds,

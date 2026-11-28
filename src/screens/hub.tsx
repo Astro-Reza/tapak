@@ -28,14 +28,11 @@ import { cn } from "@/lib/utils";
 import { PlanControls } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
 
-/** Track label column from the Figma frame; lanes stretch to fill (lane = 4 h). */
 const LABEL_W = 140;
 const COMMS_CHIP_W = 64;
-/** Panels stand clean on the page; only the resizable handles separate them. */
 const CARD = "text-fg";
 const pct = (minute: number) => `${(minute / TIMELINE.minutes) * 100}%`;
 
-/** The EVA checklist sheet has no During-EVA tab yet, so this list still comes from the mission plan. */
 const DURING_EVA_BLOCKS: ChecklistBlock[] = [
   {
     id: "during-1",
@@ -44,7 +41,6 @@ const DURING_EVA_BLOCKS: ChecklistBlock[] = [
   },
 ];
 
-/** Tailwind `md`: below it the checklists and hold panel stack instead of sitting side by side. */
 const WIDE = "(min-width: 768px)";
 function useWide(): boolean {
   return useSyncExternalStore(
@@ -65,7 +61,6 @@ const BUILT_IN_TABS = [
   { id: "post", label: "Post-EVA" },
 ] as const;
 
-/** Custom checklists are a per-device convenience until the sidebar editor lands. */
 const CUSTOM_KEY = "marswalk.hub.custom-checklists.v1";
 
 function loadCustom(): CustomChecklist[] {
@@ -87,7 +82,6 @@ function useCustomChecklists() {
     try {
       window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom));
     } catch {
-      // Storage blocked: custom tabs live for this session only.
     }
   }, [custom]);
   const add = () => {
@@ -100,7 +94,6 @@ function useCustomChecklists() {
 
 const NONE_DONE: ReadonlySet<string> = new Set();
 
-/** Pre / During / Post (plus any custom) checklists as tabs in one card. */
 function ChecklistTabs({ delay }: { delay: number }) {
   const { done, toggle } = useStore();
   const { custom, add } = useCustomChecklists();
@@ -442,10 +435,6 @@ function PresetSettingsDialog({
   );
 }
 
-/**
- * Left rail for customizing the checklists and mission presets.
- * Supports searching and opening presets of the Mars mission, with settings access at the bottom.
- */
 function HubSidebar({
   onToggle,
   onOpenSettings,
@@ -538,7 +527,6 @@ function HubSidebar({
         }
       />
 
-      {/* Themed quiet search bar */}
       <div className="shrink-0 border-b border-line-subtle p-md">
         <label
           data-slot="preset-search"
@@ -568,7 +556,6 @@ function HubSidebar({
         </label>
       </div>
 
-      {/* Preset list with simple line dividers */}
       <ScrollArea className="min-h-0 flex-1" aria-label="EVA presets">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-sm p-xl text-center">
@@ -611,7 +598,6 @@ function HubSidebar({
                 >
                   {isActive ? <Brackets /> : null}
 
-                  {/* Preset Content */}
                   <div className="flex min-w-0 flex-col gap-xs">
                     <div className="flex items-center justify-between gap-sm">
                       <div className="flex items-center gap-xs">
@@ -648,13 +634,11 @@ function HubSidebar({
                     </div>
                   </div>
 
-                  {/* Side control menu consuming the complete right side from top to bottom */}
                   {isControlled ? (
                     <div
                       className="mw-slide-in-right absolute inset-y-0 right-0 z-10 flex w-[88px] flex-col border-l border-line-subtle bg-panel"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* Top: Open button (colored red) */}
                       <button
                         type="button"
                         onClick={() => openPreset(preset)}
@@ -664,7 +648,6 @@ function HubSidebar({
                         Open
                       </button>
 
-                      {/* Middle: Settings button (plain) */}
                       <button
                         type="button"
                         onClick={() => setEditingPreset(preset)}
@@ -674,7 +657,6 @@ function HubSidebar({
                         Settings
                       </button>
 
-                      {/* Bottom: Delete button (delete button text is red) */}
                       <button
                         type="button"
                         onClick={() => handleDeletePreset(preset)}
@@ -692,7 +674,6 @@ function HubSidebar({
         )}
       </ScrollArea>
 
-      {/* Preset Settings Dialog */}
       <PresetSettingsDialog
         preset={editingPreset}
         open={Boolean(editingPreset)}
@@ -700,7 +681,6 @@ function HubSidebar({
         onSave={handleSavePresetSettings}
       />
 
-      {/* Bottom Settings Button - simple, no outer padding, no outline, brightens on hover */}
       <div className="shrink-0 border-t border-line-subtle">
         <SimpleTooltip content="Mission simulation & comms settings" side="top">
           <button
@@ -718,11 +698,6 @@ function HubSidebar({
   );
 }
 
-/**
- * 01 · Mission Hub (Pre-EVA): a full-height customize sidebar, then the
- * tabbed checklists, the hold criteria and the During-EVA timeline, all in
- * one resizable frame. Every panel scrolls on its own.
- */
 export function HubScreen() {
   const wide = useWide();
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -763,7 +738,6 @@ export function HubScreen() {
 
   return (
     <div className="flex size-full min-h-0 overflow-hidden" data-tour="hub-welcome">
-      {/* Sliding sidebar container: transitions width without remounting right-side panels */}
       <aside
         aria-label="EVA presets sidebar"
         data-tour="eva-presets"
@@ -775,7 +749,6 @@ export function HubScreen() {
           width: sidebarOpen ? `${sidebarWidth}px` : "52px",
         }}
       >
-        {/* Collapsed rail (fades in when closed) */}
         <div
           className={cn(
             "absolute inset-0 flex w-[52px] flex-col justify-between transition-opacity duration-150",
@@ -811,7 +784,6 @@ export function HubScreen() {
           </footer>
         </div>
 
-        {/* Expanded HubSidebar */}
         <div
           className={cn(
             "absolute inset-y-0 left-0 h-full transition-opacity duration-150",
@@ -826,7 +798,6 @@ export function HubScreen() {
           />
         </div>
 
-        {/* Resizable handle on open sidebar right border */}
         {sidebarOpen ? (
           <div
             onPointerDown={handlePointerDown}
@@ -838,7 +809,6 @@ export function HubScreen() {
         ) : null}
       </aside>
 
-      {/* Main content on the right: stable, never unmounts, never re-animates */}
       <div className="min-w-0 flex-1 h-full overflow-hidden flex flex-col">
         <ResizablePanelGroup orientation="vertical" className="size-full min-h-0 flex-1">
             <ResizablePanel id="hub-checklists" defaultSize="70%" minSize={wide ? 160 : 240}>
@@ -932,7 +902,6 @@ export function HubScreen() {
                           </div>
                         ))}
 
-                        {/* T-0 marker: brand marks "now" */}
                         <span
                           aria-hidden="true"
                           className="absolute top-md bottom-md w-(--stroke-default) bg-brand"

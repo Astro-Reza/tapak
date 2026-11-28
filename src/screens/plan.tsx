@@ -77,23 +77,18 @@ import { ComparePanel, NativeSelect, ProbePanel, ProfilePanel, RoversPanel, Sear
 
 type PlanLayer = Exclude<LayerId, "link">;
 const PLAN_LAYERS: PlanLayer[] = ["slope", "minerals", "thermal", "dose"];
-/** Layer opacity over the basemap (Figma: 40 %). Opacity changes stay instant. */
 const LAYER_OPACITY = 0.4;
-/** Hillshade multiplied over the map, as the dataset GUI shades its layers */
 const SHADE_OPACITY = 0.55;
 
 
 export const DESIGN = { width: 1038, height: 938 };
-/** Where the route is fitted on the map: clear of the verdict, hazard and layer panels and the profile card. */
 export const ROUTE_BOX = { x0: 90, y0: 360, x1: 700, y1: 680 };
-/** Orbital layers from marswalk-dataset; minerals and thermal start in the panel, the rest are in the "+" list. */
 const ORBITAL_BASE: string[] = ["minerals", "thermal"];
 const NEAR_PX = 80;
 const RAMP_CLASS: Record<string, string> = { minerals: "ramp-minerals", thermal: "ramp-thermal" };
 const fmtRange = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3));
 const DATA_CREDITS = "CRISM: NASA/JPL-Caltech/JHUAPL · THEMIS TI: Edwards & Buz 2021, CC BY 4.0 · HiRISE: NASA/JPL/UArizona, USGS";
 
-/** 02 · Route Planner (Pre-EVA): stops, verdict, hazard, layers and profile, computed by the science engine. */
 export function PlanScreen() {
   return (
     <MissionGate>
@@ -102,9 +97,7 @@ export function PlanScreen() {
   );
 }
 
-/** The map shows the 4x MOLA overview until about this many screen pixels per degree, then the full 3.7 km grid */
 export const MOLA_FULL_PPD = 6;
-/** Catalog layers on at start: the global MOLA relief and the CTX orthoimage around Jezero */
 export const CTX_START: Record<string, number> = { mola: 1, ctx_ortho: 1 };
 const DEM_KEYS = ["site_dtm", "ctx_dtm", "mola", "mola:ov"];
 export const overlaps = (b: Bounds, r: Region) => b[0] <= r.e && b[1] >= r.w && b[2] <= r.n && b[3] >= r.s;
@@ -123,14 +116,12 @@ const SIDE_TABS = [
   ["search", "Search"],
 ] as const;
 
-/** `eva` turns this screen into EVA Map: same map and layers, the EVA rails around it and the walk always on. */
 export type EvaSlots = { left: ReactNode; right: ReactNode; overlay: ReactNode };
 
 export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const toast = useToast();
   const { routeCommitted, commitRoute, done, toggle } = useStore();
   const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop } = useMission();
-  /** "Add stop" mode: the next tap on the map becomes a stop before the return home */
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     if (!adding) return;
@@ -140,13 +131,10 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   }, [adding]);
 
   const view = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
-  /** Orbital layers load after the map shows; until then their rows say "loading" */
   const [orbital, setOrbital] = useState<OrbitalLayers | null>(null);
   const [orbitalError, setOrbitalError] = useState<string | null>(null);
-  /** 1 m HiRISE slope and hillshade; until loaded the slope layer is not drawn */
   const [hires, setHires] = useState<Hires | null>(null);
   const [hiresError, setHiresError] = useState<string | null>(null);
-  /** The dataset catalog: global to 20 m rasters, rover tracks, weather and the glossary */
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   useEffect(() => {
@@ -167,7 +155,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       live = false;
     };
   }, []);
-  /** Dataset GUI map switches: whole patch (default) or only near the route, no-go pixels over the slope limit, hillshade */
   const [nearOnly, setNearOnly] = useState(false);
   const [showNoGo, setShowNoGo] = useState(false);
   const [showShade, setShowShade] = useState(true);
@@ -175,11 +162,10 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const [showLabels, setShowLabels] = useState(true);
   const [showRovers, setShowRovers] = useState(true);
   const [showFootprints, setShowFootprints] = useState(false);
-  /** Ramps from the data in view: dose, orbital and catalog colours span only what the map shows */
   const [inViewOnly, setInViewOnly] = useState(false);
   const [mapView, setMapView] = useState<Box | null>(null);
   const onMapView = useCallback((b: Box) => {
-    const r = (v: number) => Math.round(v); // sub-pixel jitter never re-colours the map
+    const r = (v: number) => Math.round(v);
     setMapView((prev) => (prev && r(prev.x0) === r(b.x0) && r(prev.y0) === r(b.y0) && r(prev.x1) === r(b.x1) && r(prev.y1) === r(b.y1) ? prev : b));
   }, []);
   const grid = data!.grid;
@@ -187,7 +173,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const hiresBox = useMemo(() => (hires ? gridFrame(hires, view.proj) : null), [hires, view.proj]);
   const mask = useMemo(() => (nearOnly && view.ok ? routeMask(grid, view.proj, view.route, NEAR_PX) : null), [nearOnly, view, grid]);
   const dose = useMemo(() => doseValues(data!, result!), [data, result]);
-  /** Ramp ranges: the whole dataset, or only what the map frame shows */
   const stretch = inViewOnly ? mapView : null;
   const ranges = useMemo(() => {
     const r: Record<string, [number, number]> = { dose: valueRange(dose, grid, view.proj, stretch) ?? [0, 1] };
@@ -200,23 +185,19 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     () => (tab === "walk" || eva ? planWalkView(data!, result!, ev!, view.proj, orbital, evaT) : null),
     [tab, eva, data, result, ev, view, orbital, evaT],
   );
-  /** Hover readout: the map pushes world metres to the panel without re-rendering the map */
   const probe = useRef<(p: [number, number] | null) => void>(() => {});
   const PLAN = view;
   const WAYPOINTS = view.waypoints;
   const [selected, setSelected] = useState("WP1");
-  /** Opacity per layer; 0 hides it. Opacity changes stay instant. */
   const [opacity, setOpacity] = useState<Record<string, number>>({
     slope: LAYER_OPACITY,
     minerals: 0,
     thermal: 0,
     dose: LAYER_OPACITY,
   });
-  /** Layers the user added from the "+" list: orbital ids, or extras with no dataset yet */
   const [added, setAdded] = useState<string[]>([]);
   const tick = motionMs("tick");
 
-  /* ---------- the planet map: catalog rasters, loaded as the view needs them ---------- */
   const geo = useMemo(() => siteGeo(data!), [data]);
   const metas = useMemo(() => catalog?.rasters ?? [], [catalog]);
   const sMetas = useMemo(() => (catalog ? siteMetas(data!, catalog.site) : []), [catalog, data]);
@@ -242,7 +223,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const onPlanetView = useCallback(
     (region: Region, ppd: number) => {
       setPlanet({ region, ppd });
-      // the planning-grid ramps read "in view" as a design-pixel box
       const [x0, z0] = geo.toWorld(region.w, region.n);
       const [x1, z1] = geo.toWorld(region.e, region.s);
       const [px0, py0] = view.proj.px(x0, z0);
@@ -260,7 +240,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     for (const m of catalog.rasters) {
       const on = (ctxOpacity[m.id] ?? 0) > 0;
       if (m.overview) {
-        // the elevation readout always has the overview; the full grid waits for a closer view
         fetchRaster(m, true).catch(quiet);
         if (on && fullMola) fetchRaster(m).catch(quiet);
       } else if (on && (isGlobal(m.bounds) || (region && overlaps(m.bounds, region)))) fetchRaster(m).catch(quiet);
@@ -305,7 +284,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       },
     ];
   });
-  /** Turn a catalog layer on; fly to it when it is nowhere in view */
   const showCtx = (id: string) => {
     const m = metaById.get(id);
     if (!m) return false;
@@ -314,7 +292,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     return true;
   };
 
-  /* ---------- elevation, probe, profile and region (the GUI tools) ---------- */
   const dems = useMemo(() => DEM_KEYS.flatMap((k) => (loaded[k] ? [loaded[k]] : [])), [loaded]);
   const readout = useCallback(
     (lon: number, lat: number) => {
@@ -354,7 +331,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       setTab("profile");
       const run = ++profRun.current;
       const box: Region = { w: Math.min(a[0], b[0]), e: Math.max(a[0], b[0]), s: Math.min(a[1], b[1]), n: Math.max(a[1], b[1]) };
-      // finest first, as bestElevation reads them; the full MOLA grid only when no finer DEM covers the line
       const want = ["site_dtm", "ctx_dtm", "mola"].flatMap((id) => {
         const m = metaById.get(id);
         return m && overlaps(m.bounds, box) ? [m] : [];
@@ -403,7 +379,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     });
   }, [metas]);
 
-  /* ---------- the planning patch, placed on the planet ---------- */
   const siteBounds = useMemo<Bounds>(() => {
     const [x0, z0] = view.proj.world(0, 0);
     const [x1, z1] = view.proj.world(DESIGN.width, DESIGN.height);
@@ -496,7 +471,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     { id: "grid", label: "Lat/lon grid", checked: showGrid, onChange: setShowGrid },
   ];
   const routeIndex = (i: number) => Math.round((i / Math.max(1, WAYPOINTS.length - 1)) * 8);
-  // painted rasters change with the data, ranges and switches; opacity and hover never repaint them
   const drawn = [...PLAN_LAYERS, ...added.filter((id) => !(id in EXTRA_LAYERS))].filter((id) => (opacity[id] ?? 0) > 0);
   const drawnKey = drawn.join(",");
   const paints = useMemo(() => {
@@ -524,7 +498,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     content: (
       <>
         <OrthoBasemap src={ORTHO} {...basemap} />
-        {/* dims the patch photo under the planning layers (the planet around it stays as drawn) */}
         <div aria-hidden="true" className="absolute bg-canvas opacity-35" style={{ ...basemap }} />
         {drawn.map((id) => (paints[id] ? <RasterLayer key={id} paint={paints[id].paint} frame={paints[id].frame} opacity={opacity[id]} /> : null))}
         {showShade && hires && hiresBox ? <ShadeLayer src={hires.shadeUrl} frame={hiresBox} opacity={SHADE_OPACITY} /> : null}
@@ -651,7 +624,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
       {eva?.left}
-      {/* Left rail (below the map on narrow screens): the route plan, a walk along it, and the dataset GUI's tools */}
       {!eva ? (
       <aside data-tour="plan-left" className="order-last flex shrink-0 flex-col bg-raised lg:order-none lg:h-full lg:w-rail">
         <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1">
@@ -773,7 +745,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                 className="w-full"
                 disabled={!view.ok || busy}
                 onClick={() => {
-                  // the phone AR app follows this file; it never re-plans (docs/AR_MISSION_PACKAGE.md)
                   const pkg = buildArPackage({ data: data!, result: result!, mode: settings.mode, settings });
                   const url = URL.createObjectURL(new Blob([JSON.stringify(pkg)], { type: "application/json" }));
                   const a = Object.assign(document.createElement("a"), { href: url, download: arPackageFileName(settings.mode, settings.startLmst) });
@@ -876,9 +847,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       </aside>
       ) : null}
 
-      {/* Map. Panels float over it on wide screens and stack around it on narrow ones. */}
       <section data-tour={eva ? "eva-route" : "plan-map"}className="relative flex flex-col gap-lg p-lg lg:block lg:min-w-0 lg:flex-1 lg:p-0">
-        {/* Map tools (dataset GUI toolbar): pan, profile line, region box; bookmarks; go to a coordinate */}
         {!eva ? (
         <div className="z-10 flex flex-col items-start gap-sm lg:absolute lg:top-xl lg:left-xl lg:max-w-[calc(100%_-_48px)]">
           <div className="flex flex-wrap items-center gap-sm rounded-sm border border-line-subtle bg-scrim p-xs backdrop-blur-sm">
@@ -1019,7 +988,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   );
 }
 
-/** Values of every layer under the cursor (Python GUI hover readout). Owns its state so hovering never re-renders the map. */
 function PointProbe({
   bind,
   read,
@@ -1054,11 +1022,6 @@ function PointProbe({
   );
 }
 
-/**
- * EVA clock scrubber. Neutral track and walked fill (no accent on progress, per DESIGN.md);
- * the brand tick is the same "now" marker as the profile. A transparent native range on top
- * keeps keyboard and screen reader control.
- */
 function WalkScrubber({ value, end, onChange }: { value: number; end: number; onChange: (t: number) => void }) {
   const pct = end > 0 ? Math.min(100, Math.max(0, (value / end) * 100)) : 0;
   return (

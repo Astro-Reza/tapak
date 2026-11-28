@@ -12,12 +12,6 @@ import { isReducedMotion, motionMs } from "@/lib/motion";
 
 type HoldState = "idle" | "holding" | "release";
 
-/**
- * Hold to confirm (pattern 7) for committing actions. Press and hold: a 4 px
- * edge bar fills top to bottom over `hold-confirm`; releasing early snaps it
- * back in two steps. Keyboard and switch users get a confirm dialog instead.
- * Pass `danger` only when the action is genuinely dangerous.
- */
 export function HoldButton({
   label,
   confirmTitle,
@@ -85,7 +79,6 @@ export function HoldButton({
         onPointerCancel={cancel}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {
-          // detail === 0 means the click came from the keyboard or assistive tech
           if (e.detail === 0) setOpen(true);
         }}
       >

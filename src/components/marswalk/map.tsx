@@ -13,13 +13,6 @@ import { useToast } from "./toaster";
 
 const asset = (file: string) => `${import.meta.env.BASE_URL}images/${file}`;
 
-/* ---------- Imagery ---------- */
-
-/**
- * A raster image slot (basemap, camera view, globe). The files are placeholders
- * exported from the Figma file into public/images. If one is missing the slot
- * falls back to a neutral surface and says so, instead of breaking the layout.
- */
 const reported = new Set<string>();
 
 export function ImageSlot({
@@ -31,7 +24,6 @@ export function ImageSlot({
   missingLabel,
 }: {
   file: string;
-  /** full URL instead of public/images/<file> */
   src?: string;
   alt?: string;
   className?: string;
@@ -40,8 +32,6 @@ export function ImageSlot({
 }) {
   const toast = useToast();
   const [missing, setMissing] = useState(false);
-  // The placeholder takes the slot's own geometry (the basemap runs far past
-  // the design box), so a missing image still fills the frame edge to edge.
   if (missing)
     return (
       <div
@@ -69,15 +59,10 @@ export function ImageSlot({
   );
 }
 
-/**
- * Dims the basemap. It runs far past the design box because the basemap does,
- * so wide or tall frames are dimmed edge to edge.
- */
 export function MapDim({ opacity }: { opacity: number }) {
   return <div className="absolute -inset-[300%] bg-canvas" style={{ opacity }} />;
 }
 
-/** Mars basemap placeholder texture, positioned like the Figma frame (2:1 image). */
 export function Basemap({ width, left, top }: { width: number; left: number; top: number }) {
   return (
     <ImageSlot
@@ -88,7 +73,6 @@ export function Basemap({ width, left, top }: { width: number; left: number; top
   );
 }
 
-/** Real terrain: HiRISE orthoimage of the planning patch, placed by the projection (square image). */
 export function OrthoBasemap({ src, left, top, width, height }: { src: string; left: number; top: number; width: number; height: number }) {
   return (
     <ImageSlot
@@ -101,18 +85,9 @@ export function OrthoBasemap({ src, left, top, width, height }: { src: string; l
   );
 }
 
-/* ---------- Map frame with a smooth camera ---------- */
-
 const ZOOM_STEPS = [1, 1.25, 1.6] as const;
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
-/**
- * Map viewport. `world` (imagery, layers, route, markers) is drawn in design
- * pixels (`design`) and fitted to the frame around `origin`; the basemap runs
- * past the design box so any aspect ratio stays filled. The world sits on a
- * camera that zooms smoothly; this is the one place DESIGN-MOTION.md allows a
- * smooth ease. `children` are panels that float over the map and do not move.
- */
 export function MapFrame({
   world,
   children,
@@ -128,7 +103,6 @@ export function MapFrame({
   controlsClassName?: string;
   className?: string;
   origin: { x: number; y: number };
-  /** the design-pixel area in the frame, reported once a pan or zoom settles (not on every drag move) */
   onView?: (view: { x0: number; y0: number; x1: number; y1: number }) => void;
 }) {
   const [zoom, setZoom] = useState(0);
@@ -136,17 +110,14 @@ export function MapFrame({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ id: number; sx: number; sy: number; px: number; py: number; moved: boolean } | null>(null);
-  // ponytail: keeps at least half the frame on the world; tighten to real image bounds if users get lost
   const limX = (box.width / 2) * ZOOM_STEPS[zoom];
   const limY = (box.height / 2) * ZOOM_STEPS[zoom];
   const clampPan = (x: number, y: number) => ({ x: clamp(x, -limX, limX), y: clamp(y, -limY, limY) });
-  // re-clamped every render, so zooming out or resizing never strands the world off-frame
   const shown = clampPan(pan.x, pan.y);
   const recenter = () => {
     setZoom(0);
     setPan({ x: 0, y: 0 });
   };
-  // frame px -> design px: undo the pan, the fit, then the zoom about `origin`
   const onViewRef = useRef(onView);
   onViewRef.current = onView;
   const z = ZOOM_STEPS[zoom];
@@ -167,14 +138,13 @@ export function MapFrame({
         className={cn("absolute inset-0 touch-none select-none", dragging ? "cursor-grabbing" : "mw-map-camera cursor-grab")}
         style={{ transform: `translate(${shown.x}px, ${shown.y}px)` }}
         onPointerDown={(e) => {
-          if (e.button !== 0 || dragging) return; // a second finger mid-drag doesn't restart it
+          if (e.button !== 0 || dragging) return;
           drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, px: shown.x, py: shown.y, moved: false };
         }}
         onPointerMove={(e) => {
           const d = drag.current;
           if (!d || d.id !== e.pointerId) return;
           const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-          // under 4 px is a tap, so waypoint buttons still get their click
           if (!d.moved && Math.hypot(dx, dy) < 4) return;
           if (!d.moved) {
             d.moved = true;
@@ -182,7 +152,6 @@ export function MapFrame({
             try {
               e.currentTarget.setPointerCapture(e.pointerId);
             } catch {
-              /* pointer already released: the drag still works without capture */
             }
           }
           setPan(clampPan(d.px + dx, d.py + dy));
@@ -190,7 +159,6 @@ export function MapFrame({
         onPointerUp={(e) => {
           if (drag.current?.id !== e.pointerId) return;
           setDragging(false);
-          // leave `moved` set until the click that follows, then drop it
           if (!drag.current.moved) drag.current = null;
         }}
         onPointerCancel={() => {
@@ -250,15 +218,9 @@ export function MapFrame({
   );
 }
 
-/* ---------- Route ---------- */
-
 export type Point = readonly [number, number];
 const toPath = (points: readonly Point[]) => points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
 
-/**
- * Route overlay. Solid lines draw from the start in stepped segments
- * (route draw, pattern 11); dashed variants cannot use the dash trick and appear at once.
- */
 export function RouteLine({
   points,
   variant = "planned",
@@ -324,9 +286,6 @@ export function RouteOverlay({
   );
 }
 
-/* ---------- Markers ---------- */
-
-/** Route waypoint dot: route-waypoint fill with a white ring. */
 export function WaypointDot({ size, className, style }: { size: number; className?: string; style?: CSSProperties }) {
   return (
     <span
@@ -337,7 +296,6 @@ export function WaypointDot({ size, className, style }: { size: number; classNam
   );
 }
 
-/** 56 px hit area around a 16 px dot. Selected shows the signature brackets. */
 export function WaypointMarker({
   label,
   x,
@@ -347,7 +305,6 @@ export function WaypointMarker({
   delay = 0,
 }: {
   label: string;
-  /** center of the dot in map coordinates */
   x: number;
   y: number;
   selected?: boolean;
@@ -369,7 +326,6 @@ export function WaypointMarker({
   );
 }
 
-/** Relay satellite position on the sky dome, globe or FoV arc. */
 export function SatelliteMarker({
   label,
   className,
@@ -389,8 +345,6 @@ export function SatelliteMarker({
   );
 }
 
-/* ---------- Layers ---------- */
-
 export const LAYERS: Record<LayerId, { name: string; unit: string; low: string; high: string; ramp: string }> = {
   slope: { name: "Slope", unit: "deg", low: "0", high: "35", ramp: "ramp-slope" },
   minerals: { name: "Hydrated Minerals", unit: "index", low: "0.15", high: "1.0", ramp: "ramp-minerals" },
@@ -399,10 +353,6 @@ export const LAYERS: Record<LayerId, { name: string; unit: string; low: string; 
   link: { name: "Relay Link Margin", unit: "dB", low: "−6", high: "+18", ramp: "ramp-link" },
 };
 
-/**
- * Layer toggle with a fixed low-to-high ramp. Toggling changes visibility only,
- * never the data, ramp or numbers. The ring's dot snaps in one tick.
- */
 export function LayerRow({
   layer,
   active,
@@ -416,10 +366,8 @@ export function LayerRow({
   active: boolean;
   onToggle?: () => void;
   className?: string;
-  /** ramp end labels from the data, when computed */
   low?: string;
   high?: string;
-  /** provenance line under the ramp, e.g. "synthetic" or "modelled" */
   note?: string;
 }) {
   const def = { ...LAYERS[layer], ...(low ? { low } : {}), ...(high ? { high } : {}) };
@@ -460,12 +408,8 @@ export function LayerRow({
   );
 }
 
-/* ---------- Layer panel (search · add · per-layer opacity) ---------- */
-
-/** Opacity steps the pie cycles through. 0 hides the layer. */
 export const OPACITY_STEPS = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
 
-/** Layers the user can add later. No dataset behind them yet: they list but draw nothing. */
 export const EXTRA_LAYERS = {
   ph: { name: "Soil pH", unit: "scale", low: "5.5", high: "7.0", gradient: "linear-gradient(to right, #00ff1a, #ff1a00)" },
   moisture: { name: "Moisture Content", unit: "percent", low: "10", high: "25", gradient: "linear-gradient(to right, #00ff1a, #ff1a00)" },
@@ -479,7 +423,6 @@ export type PanelLayer = {
   unit: string;
   low: string;
   high: string;
-  /** Tailwind ramp class, or a css gradient for added layers */
   ramp?: string;
   gradient?: string;
   note?: string;
@@ -488,7 +431,6 @@ export type PanelLayer = {
 
 export type PanelOption = { id: string; label: string; hint?: string; checked: boolean; onChange: (on: boolean) => void };
 
-/** Pie showing a layer's opacity: filled clockwise from the top. Click steps it. */
 function OpacityPie({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
   const r = 8;
   const a = Math.min(1, Math.max(0, value)) * Math.PI * 2;
@@ -515,10 +457,6 @@ function OpacityPie({ value, label, onChange }: { value: number; label: string; 
   );
 }
 
-/**
- * Overlay control, snapped to the map's top-right. Search filters the active layers,
- * "+" lists more layers to add (no data behind them yet), the pie sets each layer's opacity.
- */
 export function LayerPanel({
   layers,
   addable,
@@ -530,7 +468,6 @@ export function LayerPanel({
   dataTour,
   title,
 }: {
-  /** Header strip, for when the panel is a sidebar rather than a floating overlay */
   title?: string;
   layers: readonly PanelLayer[];
   addable: readonly { id: string; name: string; unit: string }[];
@@ -538,7 +475,6 @@ export function LayerPanel({
   onAdd: (id: string) => void;
   className?: string;
   footer?: ReactNode;
-  /** Map display switches under the search row (e.g. near-route cells, no-go cells) */
   options?: readonly PanelOption[];
   dataTour?: string;
 }) {
@@ -639,7 +575,6 @@ export function LayerPanel({
         <div className="flex flex-col gap-sm py-xs">
           {shown.map((l) => (
             <div key={l.id} className="flex items-center gap-md py-xs">
-              {/* Left div: overlay name, units, color heatmap, number, note */}
               <div className="flex min-w-0 flex-1 flex-col gap-xs">
                 <div className="flex items-baseline justify-between gap-sm">
                   <span className="truncate t-label-m text-fg">{l.name}</span>
@@ -656,7 +591,6 @@ export function LayerPanel({
                 {l.note ? <p className="t-data-telemetry text-fg-muted">{l.note}</p> : null}
               </div>
 
-              {/* Right div: circular graphic that controls map opacity */}
               <div className="flex shrink-0 items-center justify-center">
                 <OpacityPie value={l.opacity} label={l.name} onChange={(v) => onOpacity(l.id, v)} />
               </div>
@@ -674,14 +608,8 @@ export function LayerPanel({
   );
 }
 
-/* ---------- Stepped data cells ---------- */
-
 export type Cell = { x: number; y: number; color: string };
 
-/**
- * A data layer drawn as stepped square cells on the 24 px grid (22 px cells,
- * 2 px gap). Turning it on runs the scan reveal; off removes it bottom to top.
- */
 export function CellLayer({
   cells,
   opacity,
@@ -704,14 +632,8 @@ export function CellLayer({
   );
 }
 
-/* ---------- Data rasters (the dataset GUI's view: whole patch, one pixel per data pixel) ---------- */
-
 type RasterFrame = { left: number; top: number; width: number; height: number };
 
-/**
- * A data layer as a raster over the terrain patch: an RGBA buffer the size of its grid, stretched
- * to the frame with hard pixel edges (stepped, as the cells were). Turning it on runs the scan reveal.
- */
 export function RasterLayer({ paint, frame, opacity }: { paint: { w: number; h: number; rgba: Uint8ClampedArray }; frame: RasterFrame; opacity: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -725,12 +647,9 @@ export function RasterLayer({ paint, frame, opacity }: { paint: { w: number; h: 
   );
 }
 
-/** Hillshade multiplied over the basemap and layers, so the data reads as terrain (as the dataset GUI shades it). */
 export function ShadeLayer({ src, frame, opacity }: { src: string; frame: RasterFrame; opacity: number }) {
   return <img src={src} alt="" aria-hidden="true" className="pointer-events-none absolute mix-blend-multiply" style={{ ...frame, opacity }} />;
 }
-
-/* ---------- Elevation profile ---------- */
 
 export function ProfileChart({
   width,

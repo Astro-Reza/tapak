@@ -2,10 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn/ui Card on Marswalk surfaces. Flat: depth comes from surface
- * lightness and a hairline, never from shadows.
- */
 function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
@@ -19,7 +15,6 @@ function Card({ className, ...props }: React.ComponentProps<"section">) {
   );
 }
 
-/** Panel title bar (Figma "Panel Header"). Motion: header wipe. */
 function CardHeader({
   title,
   meta,
