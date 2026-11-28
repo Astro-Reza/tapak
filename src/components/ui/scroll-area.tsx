@@ -3,10 +3,6 @@ import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn/ui Scroll Area on Marswalk tokens: native scrolling with a thin
- * pill thumb that overlays the content instead of taking layout space.
- */
 function ScrollArea({
   className,
   children,
@@ -16,7 +12,6 @@ function ScrollArea({
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
   viewportClassName?: string;
-  /** Content column stretches to the panel height (charts that flex to fill), and scrolls only when taller. */
   fill?: boolean;
 }) {
   return (
@@ -28,8 +23,6 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        // Radix wraps the content in a `display: table` div, which lets long
-        // text push past the viewport; force it back to a block.
         className={cn(
           "size-full rounded-[inherit]",
           fill ? "[&>div]:!flex [&>div]:min-h-full [&>div]:flex-col" : "[&>div]:!block",

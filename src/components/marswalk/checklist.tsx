@@ -7,11 +7,6 @@ import { headerDelay, stagger } from "@/lib/motion";
 import type { ChecklistEntry } from "@/data/mission";
 import { Brackets } from "./primitives";
 
-/**
- * 56 px checklist row (Figma "Checklist Item"): Done, Active or Pending.
- * Active is the first open step and carries the signature brackets when
- * `signature` is set (one per screen).
- */
 export function ChecklistItem({
   entry,
   done,
@@ -70,7 +65,6 @@ export function ChecklistCard({
   done: ReadonlySet<string>;
   metaSuffix?: string;
   signature?: boolean;
-  /** the list in progress: its first open step is the active one */
   current?: boolean;
   showProgress?: boolean;
   onToggle: (id: string) => void;
@@ -95,7 +89,6 @@ export function ChecklistCard({
             aria-valuenow={count}
             className="h-xs min-w-px flex-1 overflow-hidden rounded-pill bg-inset"
           >
-            {/* Neutral fill: the accent is never used on progress bars */}
             <div
               className="h-full rounded-pill bg-fg"
               style={{ width: `${(count / entries.length) * 100}%` }}

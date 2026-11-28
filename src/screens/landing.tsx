@@ -26,7 +26,6 @@ const SCREENS = [
 ] as const;
 type ScreenKey = (typeof SCREENS)[number]["key"];
 
-/** Sample loop: values read from the Plan screen with the default profiles (efficient mode). */
 const READOUTS = [
   { label: "Distance", num: "1.33", unit: "km" },
   { label: "Time on surface", num: "3:37", unit: "h" },
@@ -35,7 +34,6 @@ const READOUTS = [
   { label: "Radiation dose", num: "0.106", unit: "mSv" },
 ] as const;
 
-/** Counts a readout up from zero, keeping its format ("+193", "0.106", "3:37"). */
 function CountUp({ value }: { value: string }) {
   const [text, setText] = useState(value);
   useEffect(() => {
@@ -59,7 +57,6 @@ function CountUp({ value }: { value: string }) {
   return <>{text}</>;
 }
 
-/** Elevation-based link budget, demo scenario of the Comms screen (modelled, not measured). */
 const LINK_ROWS = [
   { label: "Expected received power E[Pr]", down: "−127.0", up: "−131.0", unit: "dBW" },
   { label: "Spread", down: "±3.4", up: "±3.4", unit: "dB" },
@@ -86,7 +83,6 @@ const REFS: { who: string; text: string; doi?: string }[] = [
   { who: "Viviano-Beck, C. E., et al. (2014).", text: "Revised CRISM spectral parameters and summary products based on the currently detected mineral diversity on Mars. Journal of Geophysical Research: Planets, 119, 1403–1431." },
 ];
 
-/** Stagger index and the resting colors a flash-in ends on, passed as CSS variables. */
 const at = (i: number, rest?: { bg?: string; fg?: string }): CSSProperties =>
   ({ "--i": i, ...(rest?.bg ? { "--rest-bg": rest.bg } : {}), ...(rest?.fg ? { "--rest-fg": rest.fg } : {}) }) as CSSProperties;
 
@@ -124,7 +120,6 @@ export function LandingScreen() {
   const [swapKey, setSwapKey] = useState(0);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Hero build starts once the fonts are ready (flash-in, reading order).
   useEffect(() => {
     let done = false;
     const go = () => {
@@ -141,7 +136,7 @@ export function LandingScreen() {
   const onScroll = () => setScrolled((root.current?.scrollTop ?? 0) > 8);
 
   const scrollTo = (id: string) => (e: { preventDefault: () => void }) => {
-    e.preventDefault(); // the app uses the URL hash for screens, so in-page links must not touch it
+    e.preventDefault();
     const el = root.current?.querySelector<HTMLElement>(`#${id}`);
     if (!el) return;
     const reduced = document.documentElement.dataset.motion === "reduced";
@@ -161,7 +156,6 @@ export function LandingScreen() {
   };
   const active = SCREENS.find((s) => s.key === shot)!;
 
-  // #root renders the app at 75% zoom for the tablet UI; the landing page is a normal 100% document, so it mounts on <body>.
   return createPortal(
     <div ref={root} onScroll={onScroll} className={`landing js${built ? " built" : ""}`}>
       <header className={`top${scrolled ? " scrolled" : ""}`}>

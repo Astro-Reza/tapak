@@ -2,11 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Trace: a step-by-step list in the style of shadcn's Trace
- * (Trace > TraceCollapsible > TraceLine > TraceIcon / TraceTitle / TraceDescription).
- * Steps reveal one by one using the existing stepped flash-in; no new easing.
- */
 export function Trace({ children, className }: { children: ReactNode; className?: string }) {
   return <ol className={cn("flex flex-col", className)}>{children}</ol>;
 }
@@ -48,7 +43,6 @@ export function TraceLine({
   title: ReactNode;
   description?: ReactNode;
   trailing?: ReactNode;
-  /** when set, the row is a collapsible trigger */
   expanded?: boolean;
   onClick?: () => void;
   pressed?: boolean;
@@ -63,8 +57,6 @@ export function TraceLine({
       onClick={onClick}
       className="relative flex w-full items-center gap-md px-md py-sm text-left"
     >
-      {/* Connector: 2 px wide, centred on the icon cell (12 px padding + 9 px = 21 px),
-          running from the middle of this row's dot to the middle of the next one. */}
       {first ? null : (
         <span aria-hidden="true" className="absolute top-0 left-[20px] h-1/2 w-[2px] bg-line-subtle" />
       )}
@@ -86,7 +78,6 @@ export function TraceLine({
   );
 }
 
-/** Detail under a step. Appears at once (no easing), muted text. */
 export function TraceContent({ children, last }: { children: ReactNode; last?: boolean }) {
   return (
     <div

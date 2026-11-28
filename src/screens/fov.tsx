@@ -26,22 +26,18 @@ import { DEFAULT_ACTIVE_PASS } from "@/data/comms";
 import { useCommsPasses } from "@/lib/comms-api";
 import { getSatelliteTrackState, useHudPass, type HudPassData } from "@/lib/hud-pass";
 
-/** Elevation gauge: 0° at 607 px, 6 px per degree, major tick every 10° (design). */
 const ELEVATION = { zero: 607, pxPerDeg: 5.99, satellite: 25, passMax: 29 };
 const elevationTicks = Array.from({ length: 19 }, (_, i) => i * 5);
 
-/** Spot note geometry relative to the WP4 marker (design): outcrop ellipse and card. */
 const SPOT = { outcropDx: -252, outcropDy: 1, cardW: 296, cardDx: -700, cardDy: -12, lineDx: -402, lineDy: -35.5 };
 
 const azLabel = (deg: number) => { const d = ((Math.round(deg) % 360) + 360) % 360; return d === 0 ? "N" : d === 90 ? "E" : d === 180 ? "S" : d === 270 ? "W" : String(d).padStart(3, "0"); };
 const deg3 = (d: number) => String(((Math.round(d) % 360) + 360) % 360).padStart(3, "0");
-/** Signed shortest difference a − b in degrees, −180…180. */
 const dDeg = (a: number, b: number) => (wrapPi(((a - b) * Math.PI) / 180) * 180) / Math.PI;
 const RAD = Math.PI / 180;
 
 type Mode = "route" | "explore";
 
-/** HUD snapshot, refreshed from the animation loop at ~15 Hz (the 3D view and sky overlays update every frame). */
 type Hud = {
   T: number;
   dist: number;
@@ -60,11 +56,6 @@ type Hud = {
   k: number;
 };
 
-/**
- * 04 · FoV Simulation (During EVA): first-person 3D view on the HiRISE DTM.
- * Follow route walks the computed plan on the mission clock shared with EVA Map; the head looks
- * around on its own. Free explore walks anywhere on the terrain without touching the plan.
- */
 export function FovScreen() {
   return (
     <MissionGate>
@@ -81,7 +72,6 @@ function FovLoaded() {
 
 type Ctx = { prof: ProfileSample[]; arrivals: number[]; end: ProfileSample; suit: Suit; env: MissionResult["env"] };
 
-/** HUD numbers from the same engine sample the walk uses, with EVA Map's next-stop rule. */
 function hudFor(ctx: Ctx, sm: Sample, mode: Mode, pos: WorldXZ, pose: { yaw: number; pitch: number }, heading: number, exploredM: number): Hud {
   const nx = nextArrival(ctx.prof, ctx.arrivals, sm.t);
   let maxSlope = 0;
@@ -105,7 +95,6 @@ function hudFor(ctx: Ctx, sm: Sample, mode: Mode, pos: WorldXZ, pose: { yaw: num
   };
 }
 
-/** Explore pad: a cross of map controls; the centre square toggles fast. */
 const PAD: { label: string; rotate: number; row: number; col: number; move: Partial<MoveInput> }[] = [
   { label: "Walk forward", rotate: 0, row: 1, col: 2, move: { forward: 1 } },
   { label: "Step left", rotate: -90, row: 2, col: 1, move: { right: -1 } },
@@ -114,7 +103,7 @@ const PAD: { label: string; rotate: number; row: number; col: number; move: Part
 ];
 
 function FovScene({ ev }: { ev: Evaluation }) {
-  const [ref, view] = useFit({ width: 1366, height: 938 }); // used for the view size only
+  const [ref, view] = useFit({ width: 1366, height: 938 });
   const viewSize = useRef(view);
   viewSize.current = view;
   const tick = motionMs("tick");
@@ -151,7 +140,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
   const finePointer = useMemo(() => window.matchMedia("(pointer: fine)").matches, []);
   const wide = useMemo(() => window.matchMedia("(min-width: 768px)"), []);
 
-  // Overlay elements placed straight from the animation loop (screen px), so they stay locked to the 3D view.
   const el = {
     flown: useRef<SVGPathElement>(null),
     predicted: useRef<SVGPathElement>(null),
@@ -166,7 +154,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
     spot: useRef<HTMLDivElement>(null),
   };
 
-  // Astronaut + camera state, mutated by the animation loop (not React state: it changes every frame).
   const [init] = useState(() => {
     const T = Math.min(evaT, end.t);
     const sm = sampleAt(prof, T, suit);
@@ -184,7 +171,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
     dirty: true,
     snap: true,
     resetting: false,
-    /** clock jump in progress: glide from here to the new point on the map easing (lib/camera) */
     glide: null as { x: number; z: number; heading: number; t0: number; ms: number } | null,
   });
   const ctx = useMemo<Ctx>(() => ({ prof, arrivals, end, suit, env }), [prof, arrivals, end, suit, env]);
@@ -197,7 +183,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
     sim.current.dirty = true;
   }, []);
 
-  // One clock for the whole app: if EVA Map was playing, FoV takes the walk over and hands it back on leave.
   useEffect(() => {
     if (playing) {
       setPlaying(false);
@@ -207,7 +192,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
       setEvaT(sim.current.T);
       if (cfg.current.walking && cfg.current.mode === "route") setPlaying(true);
     };
-  }, []); // mount / unmount only
+  }, []);
 
   useEffect(() => {
     let raf = 0, last = performance.now(), lastHud = 0, lastSync = 0, hudKey = "";
@@ -218,7 +203,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
       const W = viewSize.current.width, H = viewSize.current.height;
       const on = !!p && p.front && p.x > -400 && p.x < W + 400 && p.y > -200 && p.y < H + 200;
       node.style.visibility = on ? "visible" : "hidden";
-      node.style.transform = on ? `translate(${p!.x}px, ${p!.y}px)` : "none"; // parked: never widens the layout
+      node.style.transform = on ? `translate(${p!.x}px, ${p!.y}px)` : "none";
     };
     const drawOverlays = (a: TerrainApi, pose: CameraPose) => {
       const sky = (azDeg: number, elDeg: number) => {
@@ -246,7 +231,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         sky(passState.losPt.az, passState.losPt.el),
         sky(pose.yaw / RAD, 0),
       ]);
-      // out of view: pin the satellite marker to the nearest screen edge, pointing the way to it
       const W = viewSize.current.width, H = viewSize.current.height;
       const satNode = el.sat.current, pin = el.satPin.current;
       if (satNode && pin) {
@@ -277,7 +261,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         h.setAttribute("x2", String(viewSize.current.width));
       }
 
-      // next waypoint marker + tag; the spot note hangs off WP4 (card kept clear of the walk panel)
       const nx = nextArrival(prof, arrivals, st.T).point;
       const [p] = a.project([{ x: nx.x, y: heightAt(grid, nx.x, nx.z) + 1, z: nx.z }]);
       place(el.wp.current, p);
@@ -288,7 +271,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
         leader.style.visibility = outcrop.style.visibility = showSpot ? "visible" : "hidden";
         if (showSpot) {
           const left = Math.max(p.x + SPOT.cardDx, wide.matches ? 304 : 16);
-          const top = Math.min(p.y + SPOT.cardDy, viewSize.current.height - 240); // stays above the credit and azimuth ruler
+          const top = Math.min(p.y + SPOT.cardDy, viewSize.current.height - 240);
           spot.style.transform = `translate(${left}px, ${top}px)`;
           const ox = p.x + SPOT.outcropDx, oy = p.y + SPOT.outcropDy;
           leader.setAttribute("x1", String(left + SPOT.cardW + 2));
@@ -303,7 +286,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a stall (hidden tab) never becomes a jump
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       const c = cfg.current, inp = input.current;
       const move = readInput(inp, dt);
@@ -316,7 +299,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         }
       }
 
-      // Route progress only advances in Follow route; in Free explore the mission clock is held.
       const { T, step } = stepRoute(prof, suit, Math.min(st.T, end.t), c.mode === "route" && c.walking ? dt : 0, c.rate, end.t);
       st.T = T;
       if (c.walking && T >= end.t) setWalking(false);
@@ -334,7 +316,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
           if (h != null) st.heading = g.heading + wrapPi(h - g.heading) * e;
           if (p >= 1) st.glide = null;
         } else if (h != null) st.heading = st.snap ? h : dampAngle(st.heading, h, 2.5, dt);
-        // as the original 30 m look-ahead point: tilt gently up or down the slope ahead
         const ahead = pointAtDist(prof, step.sample.dist + 30);
         const span = Math.max(Math.hypot(ahead.x - x, ahead.z - z), 10);
         const tilt = 0.6 * Math.atan2(heightAt(grid, ahead.x, ahead.z) - heightAt(grid, x, z), span);
@@ -369,7 +350,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
           setHud(next);
         }
       }
-      // keep EVA Map, Hub and Comms on the same clock (4 Hz is plenty for a minutes-scale clock)
       if (st.T !== st.syncedT && now - lastSync > 250) {
         lastSync = now;
         st.syncedT = st.T;
@@ -380,18 +360,14 @@ function FovScene({ ev }: { ev: Evaluation }) {
     return () => cancelAnimationFrame(raf);
   }, [prof, end, suit, grid, arrivals, bounds, input, setEvaT, ctx, wide]);
 
-  // resize or a new waypoint label: redraw overlays on the next frame
   useEffect(() => {
     sim.current.dirty = true;
   }, [view.width, view.height, hud.nextLabel]);
-
-  /* ---------- actions ---------- */
 
   const jump = (T: number) => {
     const st = sim.current;
     const from = st.explore;
     st.T = Math.min(Math.max(T, 0), end.t);
-    // the eye glides to the new point like the map camera (instant with reduced motion or for tiny steps)
     const to = sampleAt(prof, st.T, suit);
     const ms = isReducedMotion() || Math.hypot(to.x - from.x, to.z - from.z) <= 0.5 ? 0 : stepMs();
     st.glide = ms > 0 ? { x: from.x, z: from.z, heading: st.heading, t0: performance.now(), ms } : null;
@@ -410,10 +386,10 @@ function FovScene({ ev }: { ev: Evaluation }) {
   const changeMode = (m: Mode) => {
     if (m === mode) return;
     if (m === "explore") {
-      setWalking(false); // the mission clock waits while you explore
+      setWalking(false);
       sim.current.exploredM = 0;
     } else {
-      sim.current.snap = true; // back on the route at the mission clock
+      sim.current.snap = true;
       setFast(false);
     }
     setMode(m);
@@ -424,10 +400,8 @@ function FovScene({ ev }: { ev: Evaluation }) {
   };
   const release = () => Object.assign(input.current.pad, { forward: 0, right: 0 });
 
-  /* ---------- live chrome ---------- */
-
   const look = hud.lookDeg;
-  const pxPerDeg = (view.width || 1366) / FOV_H; // the ruler matches the 3D view: 70° across the screen
+  const pxPerDeg = (view.width || 1366) / FOV_H;
   const rulerMid = ((view.width || 1366) - 48) / 2;
   const azX = (deg: number) => rulerMid + dDeg(deg, look) * pxPerDeg;
   const azimuthTicks = Array.from({ length: 17 }, (_, i) => Math.round(look / 5) * 5 - 40 + i * 5);
@@ -443,7 +417,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
   return (
     <div ref={ref} className="relative h-full min-h-[520px] overflow-clip">
       <TerrainView className="absolute inset-0" route={prof} heightAt={ground} onReady={onReady} />
-      {/* look surface: drag to look around; touch-none keeps the page from scrolling */}
       <div
         ref={viewRef}
         role="application"
@@ -451,7 +424,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         className={cn("absolute inset-0 touch-none select-none", locked ? "cursor-none" : "cursor-grab active:cursor-grabbing")}
       />
 
-      {/* ---------- Sky and scene overlays: projected through the 3D camera every frame ---------- */}
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none">
         <line ref={el.horizon} x1={0} x2={0} y1={-10} y2={-10} stroke="var(--text-primary)" opacity={0.35} />
         <path ref={el.predicted} stroke="var(--text-primary)" strokeWidth={2} strokeDasharray="6 8" opacity={0.75} />
@@ -490,7 +462,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         </div>
       </div>
 
-      {/* Step 13 Arrival preview card (POV preview card per DESIGN.md:303) */}
       <div
         data-tour="arrival-preview"
         data-testid="arrival-preview-card"
@@ -515,9 +486,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         <p className="t-caption text-fg-muted mt-xs">NASA / JPL-Caltech / MSSS · simulated</p>
       </div>
 
-      {/* ---------- Screen chrome, anchored to the screen edges ---------- */}
-
-      {/* Minimap: walked dotted, ahead solid, view cone */}
       <div className="mw-flash-in pointer-events-none absolute top-lg left-lg h-[144px] w-[192px] overflow-hidden rounded-sm border border-line-subtle bg-canvas md:top-xl md:left-xl md:h-[192px] md:w-[256px]">
         <div className="absolute top-0 left-0 h-[192px] w-[256px] origin-top-left scale-75 md:scale-100">
           <OrthoBasemap src={ORTHO} {...mini.basemap} />
@@ -531,12 +499,10 @@ function FovScene({ ev }: { ev: Evaluation }) {
         <MapTag className="absolute top-[7px] left-[7px]">Map · north up</MapTag>
       </div>
 
-      {/* Camera tag */}
       <MapTag className="pointer-events-none absolute top-[176px] left-lg md:top-xl md:left-1/2 md:-translate-x-1/2">
         {`Camera · heading ${deg3(look)}° · tilt ${ahead(hud.tiltDeg)}° · field of view ${FOV_H}°`}
       </MapTag>
 
-      {/* Elevation ruler */}
       <MapTag className="pointer-events-none absolute top-lg right-lg md:top-xl md:right-xl">Elevation</MapTag>
       <div className="mw-flash-in pointer-events-none absolute top-[64px] right-lg h-[608px] w-[72px] origin-top-right scale-[0.6] overflow-hidden rounded-sm bg-scrim md:top-[72px] md:right-xl md:scale-100">
         {elevationTicks.map((deg) => {
@@ -557,7 +523,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         <span aria-label={`Satellite elevation ${Math.round(satState.currentPt.el)}°`} className="absolute left-0 h-(--stroke-default) w-full bg-brand" style={{ top: ELEVATION.zero - satState.currentPt.el * ELEVATION.pxPerDeg + 1 }} />
       </div>
 
-      {/* View controls: white map squares beside the ruler */}
       <div className="absolute top-[64px] right-[80px] z-10 flex flex-col gap-sm md:top-[72px] md:right-[112px]">
         <Button variant="map" size="icon" className="size-glove" aria-label="Reset view" title="Reset view" onClick={() => (sim.current.resetting = true)}>
           <Icon name="locate" size={20} />
@@ -577,7 +542,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         ) : null}
       </div>
 
-      {/* Walk panel (brand floating panel: scrim, hairline, 16 px inside) */}
       <section
         aria-label="Walk"
         className="mw-flash-in absolute inset-x-lg bottom-[88px] flex max-h-[40%] flex-col overflow-hidden rounded-sm border border-line-subtle bg-scrim md:inset-x-auto md:top-[240px] md:bottom-auto md:left-xl md:max-h-[calc(100%_-_344px)] md:w-[256px]"
@@ -647,7 +611,6 @@ function FovScene({ ev }: { ev: Evaluation }) {
         </ScrollArea>
       </section>
 
-      {/* Free explore pad: map controls in a cross, the centre toggles fast. Desktop/tablet simulation only, never in AR. */}
       {mode === "explore" ? (
         <div role="group" aria-label="Walk pad" className="absolute top-[232px] left-lg grid grid-cols-3 gap-sm md:top-auto md:right-[112px] md:bottom-[104px] md:left-auto">
           {PAD.map((b) => (
@@ -682,12 +645,10 @@ function FovScene({ ev }: { ev: Evaluation }) {
         </div>
       ) : null}
 
-      {/* Source credit */}
       <MapTag className="pointer-events-none absolute right-lg bottom-[88px] hidden max-w-[calc(100%_-_200px)] whitespace-normal md:right-[112px] md:bottom-[96px] md:block lg:right-auto lg:left-xl">
         Terrain: USGS HiRISE DTM + orthoimage, tinted · relay pass and spot note simulated
       </MapTag>
 
-      {/* Azimuth ruler: heading at the centre, 70° across like the view */}
       <div className="mw-flash-in pointer-events-none absolute inset-x-lg bottom-lg h-glove overflow-hidden rounded-sm bg-scrim md:inset-x-xl md:bottom-xl">
         {azimuthTicks.map((deg) => {
           const left = azX(deg);

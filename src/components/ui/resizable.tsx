@@ -3,11 +3,6 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn/ui Resizable (react-resizable-panels v4) on Marswalk tokens.
- * One bordered frame holds the panels; hairline separators replace the
- * gaps between single cards.
- */
 function ResizablePanelGroup({ className, ...props }: React.ComponentProps<typeof Group>) {
   return <Group data-slot="resizable-panel-group" className={cn("size-full", className)} {...props} />;
 }
@@ -16,10 +11,6 @@ function ResizablePanel({ className, ...props }: React.ComponentProps<typeof Pan
   return <Panel data-slot="resizable-panel" className={cn("min-h-0 min-w-0", className)} {...props} />;
 }
 
-/**
- * The separator's aria-orientation is perpendicular to its group: a
- * horizontal group has vertical separators.
- */
 function ResizableHandle({
   withHandle,
   className,

@@ -25,10 +25,8 @@ import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
 import { arrivalIndices, debriefLegs, fmtHM, fmtLmst, MARS_HOUR_MIN, planView } from "@/sim/view";
 
-/** Panels stand clean on the page; only the resizable handles separate them. */
 const CARD = "text-fg";
 
-/** Tailwind `md`: below it the panels stack instead of sitting side by side. */
 const WIDE = "(min-width: 768px)";
 function useWide(): boolean {
   return useSyncExternalStore(
@@ -41,7 +39,6 @@ function useWide(): boolean {
   );
 }
 
-/** 07 · Debrief (Post-EVA): planned vs walked, outcome, samples, events. */
 export function DebriefScreen() {
   return (
     <MissionGate>
@@ -60,7 +57,6 @@ function DebriefLoaded() {
   const { data, result, ev, settings, update } = useMission();
   const view = useMemo(() => planView(data!, result!, ev!, MAP_BOX), [data, result, ev]);
   const legs = useMemo(() => (ev?.prof ? debriefLegs(ev, result!.s) : []), [ev, result]);
-  // No suit telemetry exists: "measured" is the engine's seeded playback (hidden k_suit, per-leg noise), labelled as such.
   const rows = useMemo(() => simulatePlayback(legs, SIM, settings.kSuit), [legs, settings.kSuit]);
   if (!ev?.prof || !ev.end || !rows.length) return <p role="alert" className="p-xl t-body-m text-danger">No route to debrief: {ev?.error}</p>;
   const s = result!.s, end = ev.end;
@@ -91,7 +87,6 @@ function DebriefLoaded() {
       <ResizablePanelGroup orientation="vertical" className="size-full min-h-0">
         <ResizablePanel id="debrief-top" defaultSize="58%" minSize={wide ? 200 : 260}>
           <ResizablePanelGroup key={wide ? "top-row" : "top-stack"} orientation={wide ? "horizontal" : "vertical"}>
-            {/* Planned route panel */}
             <ResizablePanel id="debrief-map" defaultSize="62%" minSize="30%">
               <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                 <CardHeader
@@ -126,7 +121,6 @@ function DebriefLoaded() {
 
             <ResizableHandle withHandle />
 
-            {/* Walking O2 & Telemetry panel */}
             <ResizablePanel id="debrief-telemetry" defaultSize="38%" minSize="25%">
               <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                 <CardHeader
@@ -200,7 +194,6 @@ function DebriefLoaded() {
 
         <ResizablePanel id="debrief-bottom" defaultSize="42%" minSize={wide ? 160 : 200}>
           <ResizablePanelGroup key={wide ? "bottom-row" : "bottom-stack"} orientation={wide ? "horizontal" : "vertical"}>
-            {/* Samples panel */}
             <ResizablePanel id="debrief-samples" defaultSize="33%" minSize="15%">
               <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                 <CardHeader title="Samples" meta={`${DEBRIEF.samples.length} bagged · synthetic`} delay={group * 2} />
@@ -229,7 +222,6 @@ function DebriefLoaded() {
 
             <ResizableHandle withHandle />
 
-            {/* Events panel */}
             <ResizablePanel id="debrief-events" defaultSize="34%" minSize="15%">
               <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                 <CardHeader title="Events" meta={`${events.length} from the plan`} delay={group * 3} />
@@ -245,7 +237,6 @@ function DebriefLoaded() {
 
             <ResizableHandle withHandle />
 
-            {/* Post-EVA checklist panel */}
             <ResizablePanel id="debrief-checklist" defaultSize="33%" minSize="15%">
               <section className={cn("flex size-full min-h-0 flex-col", CARD)}>
                 <CardHeader title="Post-EVA checklist" meta={postEvaMeta} delay={group * 4} />

@@ -2,12 +2,6 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 
 import { cn } from "@/lib/utils";
 
-/**
- * Fixed-geometry drawings (charts, maps, the FoV scene) are authored in Figma
- * pixels. `Fit` scales such a design box into whatever space the responsive
- * layout gives it, so the geometry stays exact while the page reflows.
- */
-
 export type FitMode = "contain" | "cover";
 export type Size = { width: number; height: number };
 export type FitBox = { scale: number; x: number; y: number; width: number; height: number };
@@ -27,8 +21,6 @@ export function computeFit(
   const sy = H / design.height;
   const s = clamp(mode === "cover" ? Math.max(sx, sy) : Math.min(sx, sy), limits.min ?? 0, limits.max ?? Infinity);
   const f = focus ?? { x: design.width / 2, y: design.height / 2 };
-  // Center the box when it fits; otherwise keep the focus point centered
-  // without uncovering an edge.
   const place = (viewSize: number, size: number, fp: number) => {
     const span = size * s;
     if (span <= viewSize) return (viewSize - span) / 2;
@@ -37,7 +29,6 @@ export function computeFit(
   return { scale: s, x: place(W, design.width, f.x), y: place(H, design.height, f.y), width: W, height: H };
 }
 
-/** Measures an element and returns how a design box fits into it. */
 export function useFit<T extends HTMLElement = HTMLDivElement>(
   design: Size,
   mode: FitMode = "contain",
@@ -51,7 +42,7 @@ export function useFit<T extends HTMLElement = HTMLDivElement>(
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      const { clientWidth: width, clientHeight: height } = el; // layout px, unaffected by page zoom
+      const { clientWidth: width, clientHeight: height } = el;
       setView((v) => (v.width === width && v.height === height ? v : { width, height }));
     };
     measure();
@@ -63,7 +54,6 @@ export function useFit<T extends HTMLElement = HTMLDivElement>(
   return [ref, computeFit(view, design, mode, focus, limits)];
 }
 
-/** The scaled design box. Children are laid out in design pixels. */
 export function FitLayer({
   design,
   box,
@@ -91,10 +81,6 @@ export function FitLayer({
   );
 }
 
-/**
- * A box that scales its design-pixel children to fit. Give it a size through
- * `className` (an aspect ratio, a flex share or a fixed height).
- */
 export function Fit({
   width,
   height,

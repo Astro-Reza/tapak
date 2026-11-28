@@ -15,13 +15,8 @@ import { headerDelay, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Brackets } from "./primitives";
 
-/** Rows past this index build together, so a 41-item list does not crawl in. */
 const MAX_STAGGER = 10;
 
-/**
- * Checklist row with a pass condition under the title. At least one glove
- * target tall; grows with the text.
- */
 function ChecklistRow({
   item,
   done,
@@ -74,10 +69,6 @@ function ChecklistRow({
   );
 }
 
-/**
- * One checklist as a panel body (no card frame of its own): fixed header and
- * progress bar, then the blocks inside a scroll area with sticky block titles.
- */
 export function ChecklistPanel({
   title,
   blocks,
@@ -96,14 +87,11 @@ export function ChecklistPanel({
   done: ReadonlySet<string>;
   metaSuffix?: string;
   signature?: boolean;
-  /** the list in progress: its first open step is the active one */
   current?: boolean;
   onToggle: (id: string) => void;
   className?: string;
   delay?: number;
-  /** replaces the card header (e.g. a tab bar); receives the progress meta */
   header?: (meta: string) => ReactNode;
-  /** shown in the scroll area when the list has no items */
   emptyText?: string;
 }) {
   const { done: count, total } = progressOf(flattenBlocks(blocks), done);
@@ -124,7 +112,6 @@ export function ChecklistPanel({
           aria-valuenow={count}
           className="h-xs min-w-px flex-1 overflow-hidden rounded-pill bg-inset"
         >
-          {/* Neutral fill: the accent is never used on progress bars */}
           <div className="h-full rounded-pill bg-fg" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
         </div>
       </div>
