@@ -97,11 +97,7 @@ export function TourProvider({
     if (!seenScreens.includes(route)) {
       const stepIds = SCREEN_STEPS[route];
       if (stepIds && stepIds.length > 0) {
-        // Small delay to allow route transition to settle
-        const timer = window.setTimeout(() => {
-          setActiveStepId(stepIds[0]);
-        }, 120);
-        return () => window.clearTimeout(timer);
+        setActiveStepId(stepIds[0]);
       }
     }
   }, [route, seenScreens, skipAll, isSafetyInterrupted, activeStepId]);
