@@ -9,3 +9,5 @@ dist
 
 graphify-out/
 .codegraph/
+__pycache__/
+*.pyc
