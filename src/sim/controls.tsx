@@ -28,8 +28,14 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
+const MODE_OPTIONS: { value: Mode; label: string }[] = [
+  { value: "efficient", label: "Efficient" },
+  { value: "balanced", label: "Balanced" },
+  { value: "safest", label: "Safest" },
+];
+
 export function PlanControls() {
-  const { settings, update, busy, data, ev } = useMission();
+  const { settings, update, busy, data, ev, result } = useMission();
   const win = data ? windowOptions(data.hourly, ev?.end?.t ?? 217) : null;
   const hours = win?.opts.map((o) => o.hour) ?? [];
   const i = hours.indexOf(settings.startLmst);
@@ -39,11 +45,10 @@ export function PlanControls() {
       <Segmented<Mode>
         label="Route mode"
         value={settings.mode}
-        options={[
-          { value: "efficient", label: "Efficient" },
-          { value: "balanced", label: "Balanced" },
-          { value: "safest", label: "Safest" },
-        ]}
+        options={MODE_OPTIONS.map((o) => {
+          const p = result?.modes[o.value].risk?.pGo;
+          return p == null ? o : { ...o, label: `${o.label} · ${Math.round(p * 100)}%` };
+        })}
         onChange={(mode) => update({ mode })}
       />
       <div className="flex flex-col gap-xs">

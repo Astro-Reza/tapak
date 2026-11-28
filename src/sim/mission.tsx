@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import {
   createLink,
+  DEFAULT_SEED,
   DEFAULT_DELAY_S,
   planMission,
   validatePlan,
@@ -25,6 +26,7 @@ export type Settings = {
   startLmst: number;
   kSuit: number;
   modelKey: ModelKey;
+  seed: number;
 };
 
 export type LinkLogEntry = { at: number; dir: "out" | "in"; text: string };
@@ -57,6 +59,7 @@ const DEFAULTS: Settings = {
   startLmst: 9,
   kSuit: 1,
   modelKey: "acsmScaled",
+  seed: DEFAULT_SEED,
 };
 
 const PLAY_RATE = 4;
@@ -81,7 +84,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     loadMissionData().then(setData, (e: Error) => setError(`Mission data failed to load: ${e.message}`));
   }, []);
 
-  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${stops?.map((s) => s.id).join(",") ?? ""}`;
+  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${stops?.map((s) => s.id).join(",") ?? ""}`;
   useEffect(() => {
     if (!data) return;
     setBusy(true);
