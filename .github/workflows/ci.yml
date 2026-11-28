@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - name: TypeScript
         run: npm run typecheck
+      - name: JavaScript type ratchet
+        run: npm run check:js-types
       - name: Lint
         run: npm run lint
       - name: Agent instruction files
