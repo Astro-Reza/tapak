@@ -8,22 +8,11 @@ import {
   type CommsPassesData,
 } from "@/data/comms";
 
-/**
- * Comms backend seam. Set VITE_MARSWALK_API_URL (see .env.example) and the
- * Comms screens read:
- *
- *   GET {url}/comms/passes  ->  CommsPassesData
- *   GET {url}/comms/link    ->  CommsLinkData
- *
- * With no URL, or when a request fails, the screens keep the dummy data and
- * say so on screen.
- */
 const API_URL = (import.meta.env.VITE_MARSWALK_API_URL as string | undefined)?.trim().replace(/\/+$/, "");
 
 export type DataSource = "dummy" | "backend";
 export type CommsResult<T> = { data: T; source: DataSource };
 
-/** Words for the screen sub-heading: where the numbers on screen come from. */
 export const SOURCE_LABEL: Record<DataSource, string> = {
   dummy: "dummy data, backend not connected",
   backend: "modelled by the comms backend",
@@ -42,7 +31,6 @@ function useCommsEndpoint<T extends object>(path: string, dummy: T): CommsResult
         return response.json() as Promise<T>;
       })
       .then((json) => {
-        // A payload that lacks a top-level field would crash the screen; keep the dummy instead.
         const missing = Object.keys(dummy).filter((key) => json == null || !(key in json));
         if (missing.length) throw new Error(`missing ${missing.join(", ")}`);
         setResult({ data: json, source: "backend" });

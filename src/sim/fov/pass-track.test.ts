@@ -1,5 +1,3 @@
-// Automated tests for FOV dynamic pass trajectory, HUD pass sync, and link-budget atmospheric loss.
-// Run: node src/sim/fov/pass-track.test.ts (part of npm test)
 import assert from "node:assert/strict";
 
 import { DEFAULT_ACTIVE_PASS, DUMMY_COMMS_PASSES, DUMMY_COMMS_LINK } from "../../data/comms.ts";
@@ -25,7 +23,6 @@ import {
 const near = (a: number, b: number, eps = 1e-3, msg = "") =>
   assert.ok(Math.abs(a - b) <= eps, `${msg}: expected ${b} ± ${eps}, got ${a}`);
 
-// Mock in-memory localStorage for Node test runner
 const memoryStorage: Record<string, string> = {};
 const mockWindow = {
   localStorage: {
@@ -49,12 +46,8 @@ const mockWindow = {
 
 (globalThis as any).window = mockWindow;
 
-/* =========================================================================
-   1. FOV Dynamic Pass Trajectory Projection & State Derivation
-   ========================================================================= */
 console.log("Running FOV pass trajectory tests...");
 
-// 1.1 Default simulated pass has valid points spanning horizon to horizon
 {
   assert.ok(DEFAULT_ACTIVE_PASS.track.length >= 10, "track has sufficient points for smooth arc");
   const first = DEFAULT_ACTIVE_PASS.track[0];
@@ -64,7 +57,6 @@ console.log("Running FOV pass trajectory tests...");
   assert.ok(DEFAULT_ACTIVE_PASS.maxElevationDeg > 20, "pass attains usable elevation");
 }
 
-// 1.2 State derivation at snapshot t=0
 {
   const state = getSatelliteTrackState(DEFAULT_ACTIVE_PASS, 0);
   assert.ok(state.currentIdx >= 0 && state.currentIdx < DEFAULT_ACTIVE_PASS.track.length);
@@ -73,14 +65,12 @@ console.log("Running FOV pass trajectory tests...");
   assert.deepEqual(state.aosPt, DEFAULT_ACTIVE_PASS.track[0], "AOS point matches pass entry horizon");
   assert.deepEqual(state.losPt, DEFAULT_ACTIVE_PASS.track[DEFAULT_ACTIVE_PASS.track.length - 1], "LOS point matches pass exit horizon");
 
-  // Dynamic label verification
   assert.match(state.satLabel, /MRS-L1 · el \d+° · az \d{3}° · uplink [+-]?\d+\.\d dB/, "satLabel follows dynamic format");
   assert.equal(state.satPinLabel, "MRS-L1 · out of view");
   assert.equal(state.aosLabel, "AOS 15:35");
   assert.equal(state.losLabel, "LOS 15:44");
 }
 
-// 1.3 State derivation along pass progression (time advance)
 {
   const earlyState = getSatelliteTrackState(DEFAULT_ACTIVE_PASS, -250);
   const midState = getSatelliteTrackState(DEFAULT_ACTIVE_PASS, 0);
@@ -92,7 +82,6 @@ console.log("Running FOV pass trajectory tests...");
   assert.ok(midState.flown.length <= lateState.flown.length, "flown path expands monotonically");
 }
 
-// 1.4 Custom satellite configuration
 {
   const customPass: HudPassData = {
     relayId: "mrs-polar-9",
@@ -122,7 +111,6 @@ console.log("Running FOV pass trajectory tests...");
   assert.equal(state.losLabel, "LOS 16:20");
 }
 
-// 1.5 Edge cases: empty and single-point tracks
 {
   const emptyPass: HudPassData = {
     relayId: "test",
@@ -152,7 +140,6 @@ console.log("Running FOV pass trajectory tests...");
   assert.equal(singleState.predicted.length, 1);
 }
 
-// 1.6 Future pass time synchronization (startS > 0)
 {
   const futurePass: HudPassData = {
     relayId: "future-l2",
@@ -171,22 +158,18 @@ console.log("Running FOV pass trajectory tests...");
     ],
   };
 
-  // At simElapsedS = startS (300), pass is at AOS (timeS = 0)
   const aosState = getSatelliteTrackState(futurePass, 300);
   assert.equal(aosState.currentIdx, 0, "at simElapsedS = startS, matches AOS (timeS = 0)");
   assert.equal(aosState.currentPt.timeS, 0);
 
-  // At simElapsedS = startS + 200 (500), pass is at timeS = 200
   const midState = getSatelliteTrackState(futurePass, 500);
   assert.equal(midState.currentIdx, 1, "at simElapsedS = startS + 200, matches timeS = 200");
   assert.equal(midState.currentPt.timeS, 200);
 }
 
-// 1.7 Edge pinning 90° transverse division-by-zero singularity sanitization
 {
-  // Simulate 90° transverse singularity: sat.front = false, sat.x = -Infinity, sat.y = NaN
   const sat = { x: -Infinity, y: NaN, front: false, visible: false };
-  const pose = { yaw: 0.785398 }; // ~45 deg
+  const pose = { yaw: 0.785398 };
   const satAz = 315;
   const RAD = Math.PI / 180;
   const FOV_H = 75;
@@ -207,19 +190,14 @@ console.log("Running FOV pass trajectory tests...");
   assert.ok(!isNaN(x) && !isNaN(y) && !isNaN(ang), "pin coordinates and rotation angle must not contain NaN");
 }
 
-/* =========================================================================
-   2. HUD Pass Synchronization Store & Persistence
-   ========================================================================= */
 console.log("Running HUD pass sync persistence tests...");
 
 {
   mockWindow.localStorage.clear();
   mockWindow.dispatchedEvents.length = 0;
 
-  // Empty storage returns null
   assert.equal(loadHudPass(), null);
 
-  // Save pass
   const testPass: HudPassData = {
     relayId: "l3",
     relayName: "MRS-L3",
@@ -238,7 +216,6 @@ console.log("Running HUD pass sync persistence tests...");
 
   saveHudPass(testPass);
 
-  // Check localStorage contents
   const stored = loadHudPass();
   assert.ok(stored !== null, "loaded pass exists");
   assert.equal(stored!.relayId, "l3");
@@ -247,30 +224,23 @@ console.log("Running HUD pass sync persistence tests...");
   assert.equal(stored!.track.length, 3);
   assert.equal(stored!.track[1].marginDb, 4.8);
 
-  // Check event dispatch
   assert.equal(mockWindow.dispatchedEvents.length, 1);
   assert.equal(mockWindow.dispatchedEvents[0].type, HUD_PASS_EVENT);
   assert.equal(mockWindow.dispatchedEvents[0].detail.relayName, "MRS-L3");
 
-  // Verify DUMMY_COMMS_PASSES includes activePass fallback
   assert.ok(DUMMY_COMMS_PASSES.activePass !== undefined, "DUMMY_COMMS_PASSES has activePass");
   assert.ok(DUMMY_COMMS_PASSES.activePassTrack !== undefined, "DUMMY_COMMS_PASSES has activePassTrack");
   assert.ok(DUMMY_COMMS_PASSES.activePassTrack!.length > 0, "activePassTrack is non-empty");
 }
 
-/* =========================================================================
-   3. Client-Side Link Budget & Negative Atmospheric Delta Verification
-   ========================================================================= */
 console.log("Running atmospheric attenuation & negative delta tests...");
 
-// 3.1 Atmospheric loss is strictly positive and bounded by 0.5° floor
 {
   for (let el = 0; el <= 90; el += 5) {
     const loss = atmosphericLossDb(el, 0.3);
     assert.ok(loss > 0, `Loss at el ${el}° must be positive: got ${loss}`);
   }
 
-  // Horizon clamping: 0° clamped to 0.5°
   const lossZero = atmosphericLossDb(0.0, 0.3);
   const lossFloor = atmosphericLossDb(0.5, 0.3);
   near(lossZero, lossFloor, 1e-9, "0° clamped to 0.5° floor");
@@ -278,7 +248,6 @@ console.log("Running atmospheric attenuation & negative delta tests...");
   near(atmosphericLossDb(90.0, 0.3), 0.3, 1e-4, "zenith loss is exactly 0.3 dB");
 }
 
-// 3.2 Atmospheric loss decreases monotonically with elevation
 {
   let lastLoss = Infinity;
   for (let el = 0.5; el <= 90; el += 1.0) {
@@ -288,7 +257,6 @@ console.log("Running atmospheric attenuation & negative delta tests...");
   }
 }
 
-// 3.3 Negative margin delta: Delta = Margin(with) - Margin(without) = -A_atm < 0 dB
 {
   for (let el = 0; el <= 90; el += 10) {
     const delta = deltaAtmosphericMarginDb(el, 0.3);
@@ -296,12 +264,10 @@ console.log("Running atmospheric attenuation & negative delta tests...");
     assert.ok(delta < 0, `Delta must be strictly negative: got ${delta} at el ${el}°`);
     near(delta, -loss, 1e-9, "delta matches negative atmospheric loss");
 
-    // Received power test
     const prWithAtmos = receivedPowerDbw(UPLINK_CONFIG, 140.0, loss);
     const prWithoutAtmos = receivedPowerDbw(UPLINK_CONFIG, 140.0, 0.0);
     near(prWithAtmos - prWithoutAtmos, -loss, 1e-9, "received power reduced by atmospheric loss");
 
-    // Link margin test
     const marginWith = calculateLinkMarginDb(UPLINK_CONFIG, el, 400.0, 401.6, 0.3);
     const marginWithout = calculateLinkMarginDb(UPLINK_CONFIG, el, 400.0, 401.6, 0.0);
     near(marginWith - marginWithout, -loss, 1e-3, "margin reduced by atmospheric loss");
@@ -309,7 +275,6 @@ console.log("Running atmospheric attenuation & negative delta tests...");
   }
 }
 
-// 3.4 Waterfall stage builder generates "Atmos" loss stage
 {
   const stages = buildWaterfallStages(UPLINK_CONFIG, 30.0, 400.0, 401.6, 0.3);
   const atmosStage = stages.find((s) => s.label === "Atmos");
@@ -318,7 +283,6 @@ console.log("Running atmospheric attenuation & negative delta tests...");
   assert.ok(atmosStage!.value < 0, `Atmos stage value must be negative: got ${atmosStage!.value}`);
 }
 
-// 3.5 Frontend BUDGETS fallback data displays "Atmos" loss stage
 {
   assert.equal(BUDGETS.length, 2, "BUDGETS contains downlink and uplink");
   for (const budget of BUDGETS) {

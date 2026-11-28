@@ -1,8 +1,3 @@
-/**
- * Comms payloads and their dummy values. These are the shapes the comms
- * backend is expected to return (see src/lib/comms-api.ts); until it exists,
- * the screens run on the dummy objects below. Nothing here is a measurement.
- */
 import type { RelayOrbit } from "../lib/orbit.ts";
 import type { HudPassData, HudPassPoint } from "../lib/hud-pass.ts";
 import { BUDGETS, CONTACT_WINDOWS, LINK, PASSES, PASS_SUMMARY, type Budget, type RelayPass } from "./mission.ts";
@@ -13,19 +8,14 @@ export type CommsSite = {
   name: string;
   latDeg: number;
   lonDeg: number;
-  /** Formatted position line for the site panel. */
   coordinate: string;
-  /** Local mean solar time of the snapshot in hours; places the sun on the globe. */
   localSolarHour: number;
   stats: Stat[];
 };
 
-/** GET /comms/passes */
 export type CommsPassesData = {
   site: CommsSite;
-  /** Short description of the constellation for the screen heading. */
   constellation: string;
-  /** Relay positions at the snapshot time. */
   relays: RelayOrbit[];
   passes: RelayPass[];
   summary: Stat[];
@@ -40,7 +30,6 @@ export type CommsPassesData = {
   activePassTrack?: HudPassPoint[];
 };
 
-/** GET /comms/link */
 export type CommsLinkData = {
   link: {
     k: number;
@@ -50,17 +39,10 @@ export type CommsLinkData = {
     wedgeShade: (number | null)[];
     stats: Stat[];
   };
-  /** Number of simulated passes behind the gamma fit. */
   passCount: number;
-  /** Receive first, then transmit. */
   budgets: Budget[];
 };
 
-/**
- * Four relays at 400 km in three planes. The elements are made up so that the
- * snapshot agrees with the dummy pass list: MRS-L1 sits about 25° above the
- * site's horizon and the other three are below it.
- */
 const DUMMY_RELAYS: RelayOrbit[] = [
   { id: "l1", name: "MRS-L1", altitudeKm: 400, inclinationDeg: 75, raanDeg: 70, argLatDeg: 9 },
   { id: "l2", name: "MRS-L2", altitudeKm: 400, inclinationDeg: 52, raanDeg: 190, argLatDeg: 300 },

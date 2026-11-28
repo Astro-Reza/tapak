@@ -1,7 +1,3 @@
-/**
- * Typed adapters: engine results (metres, minutes, litres, mSv) -> view models in design pixels and display strings.
- * No React here, so every screen formats numbers the same way and tests can call these directly.
- */
 import type { Point, Cell } from "@/components/marswalk/map";
 import type { Status as ChipStatus, LogLevel } from "@/components/marswalk/primitives";
 import {
@@ -23,9 +19,7 @@ import { arrivalIndices, stopName } from "./stops";
 
 export { arrivalIndices, stopName };
 
-/* ---------- formatting ---------- */
-
-export const MARS_HOUR_MIN = 61.65; // Earth minutes per Mars hour (engine telemetry.js)
+export const MARS_HOUR_MIN = 61.65;
 export const fmtHM = (min: number) => `${Math.floor(min / 60)}:${String(Math.floor(min % 60)).padStart(2, "0")}`;
 export const fmtLmst = (h: number) => {
   const x = ((h % 24) + 24) % 24;
@@ -34,19 +28,14 @@ export const fmtLmst = (h: number) => {
 const lat = (v: number) => `${Math.abs(v).toFixed(2)}° ${v >= 0 ? "N" : "S"}`;
 const lon = (v: number) => `${Math.abs(v).toFixed(2)}° ${v >= 0 ? "E" : "W"}`;
 
-/* ---------- projection: world metres -> design pixels ---------- */
-
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 export type Projection = {
-  /** design pixels per metre */
   scale: number;
   px: (x: number, z: number) => Point;
   world: (px: number, py: number) => [number, number];
-  /** ortho image placement (covers the whole terrain patch) */
   basemap: { left: number; top: number; width: number; height: number };
 };
 
-/** Fit the points (x east, z south: north up) into `box`, uniform scale. */
 export function fitProjection(points: { x: number; z: number }[], box: Box, terrain: LoadedData["terrain"]): Projection {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const p of points) {
@@ -68,10 +57,8 @@ export function fitProjection(points: { x: number; z: number }[], box: Box, terr
 const thin = (pts: Point[], minPx = 3): Point[] =>
   pts.filter((p, i) => i === 0 || i === pts.length - 1 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) >= minPx);
 
-/* ---------- data layers on the 24 px design grid ---------- */
-
 const CELL = 24;
-const stepped = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4; // stepped cells, never soft gradients
+const stepped = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4;
 const mix = (low: string, high: string, mid: string | null, v: number) =>
   mid
     ? v < 0.5
@@ -84,13 +71,10 @@ export type LayerCells = {
   dose: Cell[];
   doseRange: [number, number];
   noGo: Cell[];
-  /** orbital dataset layers by id (cells with no data are left out) */
   orbital: Record<string, Cell[]>;
-  /** the value range each orbital layer's ramp spans: the dataset range, or the data in view when stretched */
   orbitalRange: Record<string, [number, number]>;
 };
 
-/** Per 24 px cell layer values, before colouring. */
 export type LayerSamples = {
   cells: { x: number; y: number; slope: number; dose: number; noGo: number; orb: number[] }[];
   orb: OrbitalLayers["layers"];
@@ -101,10 +85,6 @@ const RAMPS: Record<string, [string, string, string | null]> = {
   thermal: ["var(--data-thermal-low)", "var(--data-thermal-high)", "var(--data-thermal-mid)"],
 };
 
-/**
- * Slope (0-35°, the layer ramp), quiet-sun dose rate, no-go share and the orbital layers per 24 px cell.
- * `nearPx` keeps only cells within that distance of the route; null covers the whole terrain patch.
- */
 export function layerCells(
   data: LoadedData,
   result: MissionResult,
@@ -117,7 +97,6 @@ export function layerCells(
   return colorCells(layerSamples(data, result, proj, route, design, nearPx, orbital));
 }
 
-/** The sampling half of `layerCells`: average every layer under each 24 px cell. */
 export function layerSamples(
   data: LoadedData,
   result: MissionResult,
@@ -130,7 +109,6 @@ export function layerSamples(
   const g = data.grid;
   const orb = orbital?.layers ?? [];
   const raw: LayerSamples["cells"] = [];
-  // near the route: the design frame; whole patch: the ortho footprint
   const b = proj.basemap;
   const [xa, ya, xb, yb] = nearPx == null
     ? [Math.floor(b.left / CELL) * CELL, Math.floor(b.top / CELL) * CELL, b.left + b.width, b.top + b.height]
@@ -139,7 +117,6 @@ export function layerSamples(
     for (let px = xa; px < xb; px += CELL) {
       const cx = px + CELL / 2, cy = py + CELL / 2;
       if (nearPx != null && !route.some(([x, y]) => Math.hypot(x - cx, y - cy) < nearPx)) continue;
-      // average the 4 m grid cells under this design cell
       const [wx0, wz0] = proj.world(px, py), [wx1, wz1] = proj.world(px + CELL, py + CELL);
       const c0 = Math.max(0, Math.floor((wx0 - g.x0) / g.cell[0])), c1 = Math.min(g.cols - 1, Math.ceil((wx1 - g.x0) / g.cell[0]));
       const r0 = Math.max(0, Math.floor((wz0 - g.z0) / g.cell[1])), r1 = Math.min(g.rows - 1, Math.ceil((wz1 - g.z0) / g.cell[1]));
@@ -165,18 +142,12 @@ export function layerSamples(
   return { cells: raw, orb };
 }
 
-/** Min and max of the finite values, or null when there are none. */
 const extent = (values: number[]): [number, number] | null => {
   let lo = Infinity, hi = -Infinity;
   for (const v of values) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   return lo <= hi ? [lo, hi] : null;
 };
 
-/**
- * Colour the sampled cells. With `stretch` (a design-pixel box, the map in view) the dose and orbital
- * ramps span only the cells inside it, so local contrast shows; slope keeps its fixed 0-35° ramp because
- * its colours mean the caution and no-go limits.
- */
 export function colorCells({ cells: raw, orb }: LayerSamples, stretch?: Box | null): LayerCells {
   const inView = stretch
     ? raw.filter((c) => c.x + CELL / 2 >= stretch.x0 && c.x + CELL / 2 <= stretch.x1 && c.y + CELL / 2 >= stretch.y0 && c.y + CELL / 2 <= stretch.y1)
@@ -203,13 +174,10 @@ export function colorCells({ cells: raw, orb }: LayerSamples, stretch?: Box | nu
   };
 }
 
-/* ---------- point readout (hover) ---------- */
-
-const MARS_R = 3396190; // m, IAU sphere
+const MARS_R = 3396190;
 
 export type PointReadout = { lat: string; lon: string; rows: StatView[] } | null;
 
-/** Values of every layer at world point (x east, z south), metres. Null outside the grid. */
 export function pointReadout(data: LoadedData, result: MissionResult, orbital: OrbitalLayers | null, x: number, z: number): PointReadout {
   const g = data.grid;
   const c = Math.floor((x - g.x0) / g.cell[0]), r = Math.floor((z - g.z0) / g.cell[1]);
@@ -233,15 +201,12 @@ export function pointReadout(data: LoadedData, result: MissionResult, orbital: O
   };
 }
 
-/* ---------- Plan ---------- */
-
 export type WaypointView = {
   id: string;
   name: string;
   detail: string;
   status: ChipStatus;
   at: Point;
-  /** km from the previous stop, and what the leg needs */
   legNote: string;
 };
 
@@ -255,7 +220,6 @@ export type ProfileView = {
   meta: string;
 };
 
-/** Profile chart in a w x h box, distance on x, elevation on y (top..bottom px). */
 function profileView(prof: ProfileSample[], arrivals: number[], s: { cautionSlopeDeg: number }, box: { x0: number; x1: number; top: number; bottom: number }): ProfileView {
   const total = prof.at(-1)!.dist || 1;
   const ys = prof.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
@@ -287,9 +251,6 @@ function profileView(prof: ProfileSample[], arrivals: number[], s: { cautionSlop
   };
 }
 
-/** Profile index of each stop arrival (stop 0 = start), then the return home. */
-
-/** The next arrival (waypoint, or home) after EVA minute T. Shared by EVA Map and FoV so both name the same stop. */
 export function nextArrival(prof: ProfileSample[], arrivals: number[], T: number) {
   const k = arrivals.findIndex((pi) => prof[pi].t - (prof[pi].dwell ?? 0) > T + 1e-6);
   const index = k < 0 ? arrivals.length - 1 : k;
@@ -354,7 +315,6 @@ export function planView(data: LoadedData, result: MissionResult, ev: Evaluation
   }
   if (cur.length) caution.push(cur);
 
-  // hazard card: the longest stretch above the caution slope
   let hazard: PlanView["hazard"] = null;
   {
     let best = { len: 0, max: 0, after: 0 }, run = { len: 0, max: 0, after: 0 };
@@ -410,8 +370,6 @@ export function planView(data: LoadedData, result: MissionResult, ev: Evaluation
   };
 }
 
-/* ---------- EVA (live, at minute T) ---------- */
-
 export type EvaView = {
   now: Sample;
   st: Status;
@@ -434,7 +392,6 @@ export type EvaView = {
 export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation, T: number, design: Box, planProj?: Projection): EvaView | null {
   if (!ev.prof || !ev.end) return null;
   const s = result.s, prof = ev.prof, end = ev.end;
-  // pass the Plan map's projection so the EVA overlays land on the same map
   const proj = planProj ?? fitProjection(prof, design, data.terrain);
   const now = sampleAt(prof, T, s);
   const st = status(now as unknown as ProfileSample, end, s, result.env);
@@ -449,7 +406,6 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
   const remainingPts: Point[] = [proj.px(now.x, now.z), ...prof.slice(now.k).map((p) => proj.px(p.x, p.z))];
   const you = proj.px(now.x, now.z);
 
-  // no-return ring at the O2 in hand (cells you can still walk home from with the reserve intact)
   const g = data.grid;
   const ring: Cell[] = [];
   const seen = new Set<string>();
@@ -462,7 +418,6 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
     ring.push({ x: x - 3, y: y - 3, color: "var(--status-danger)" });
   }
 
-  // profile chart 660 x 148, baseline 130
   const total = end.dist || 1;
   const ys = prof.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
   const X = (d: number) => 30 + (d / total) * 600, Y = (y: number) => 120 - ((y - lo) / (hi - lo || 1)) * 70;
@@ -473,7 +428,6 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
   for (let j = now.k; j <= arrivals[next]; j++) aheadMax = Math.max(aheadMax, prof[j].slope);
   const rise = nextP.y - now.y;
 
-  // log: arrivals and departures so far, newest first, plus what is ahead
   const log: EvaView["log"] = [];
   const clock = (t: number) => `${fmtLmst(result.env.startLmst + t / MARS_HOUR_MIN)}`;
   arrivals.forEach((pi, k) => {
@@ -535,26 +489,20 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
   };
 }
 
-/* ---------- Debrief ---------- */
-
 export function debriefLegs(ev: Evaluation, s: MissionResult["s"]) {
   return legBreakdown(ev.plan, ev.prof!, s);
 }
-
-/* ---------- Plan · simulated walk (Plan screen "Walk" tab) ---------- */
 
 export type PlanWalkView = {
   walked: Point[];
   remaining: Point[];
   you: Point;
   youTag: string;
-  /** x of "now" on the Plan profile chart (box 40..600) */
   nowX: number;
   nowLabel: string;
   tiles: { label: string; value: string; unit: string; sub: string }[];
 };
 
-/** Position at EVA minute T on the planned route, in the Plan map's projection, with what the layers read there. */
 export function planWalkView(data: LoadedData, result: MissionResult, ev: Evaluation, proj: Projection, orbital: OrbitalLayers | null, T: number): PlanWalkView | null {
   if (!ev.prof || !ev.end) return null;
   const s = result.s, prof = ev.prof, end = ev.end;

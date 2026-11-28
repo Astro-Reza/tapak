@@ -5,7 +5,6 @@ import { fmtHM, fmtLmst, MARS_HOUR_MIN } from "./view";
 
 const tone = { GO: "text-safe border-safe", CAUTION: "text-caution border-caution", "NO-GO": "text-danger border-danger" } as const;
 
-/** Hub mission status from the engine: verdict, window, consumables, rules in force. */
 export function MissionStatusStrip({ className }: { className?: string }) {
   const { ev, result, settings, busy, error } = useMission();
   if (error) return <p role="alert" className={cn("t-body-s text-danger", className)}>{error}</p>;

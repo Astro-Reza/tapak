@@ -1,13 +1,5 @@
 import { isReducedMotion, motionMs } from "./motion";
 
-/**
- * Smooth camera motion for the 3D views (DESIGN_MOTION.md: the map camera is
- * the one place that eases). The curve and durations come from the CSS tokens
- * `--motion-easing-map`, `--motion-duration-map-camera` and
- * `--motion-duration-camera-fly`, so the 2D map and the 3D views move alike.
- */
-
-/** cubic-bezier(x1, y1, x2, y2) as a function of progress 0..1. */
 function bezier(x1: number, y1: number, x2: number, y2: number) {
   const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
   const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
@@ -28,7 +20,6 @@ function bezier(x1: number, y1: number, x2: number, y2: number) {
 }
 
 let cached: { raw: string; fn: (x: number) => number } | null = null;
-/** The map easing token as a function. */
 export function mapEase(x: number): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue("--motion-easing-map").trim();
   if (!cached || cached.raw !== raw) {
@@ -38,16 +29,9 @@ export function mapEase(x: number): number {
   return cached.fn(x);
 }
 
-/** Duration for a camera step (zoom, a glide to the next position). */
 export const stepMs = () => motionMs("duration-map-camera");
-/** Duration for a long flight (center, fly-to). */
 export const flyMs = () => motionMs("duration-camera-fly");
 
-/**
- * Runs `frame(eased 0..1)` each animation frame for `ms`. Returns a cancel
- * function; a cancelled run never calls `done`. With reduced motion, or a
- * zero duration, it jumps straight to the end state.
- */
 export function tween(ms: number, frame: (t: number) => void, done?: () => void): () => void {
   if (ms <= 0 || isReducedMotion()) {
     frame(1);

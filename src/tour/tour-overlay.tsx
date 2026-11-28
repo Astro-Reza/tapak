@@ -22,7 +22,7 @@ interface TargetRect {
 }
 
 const CARD_WIDTH = 380;
-const CARD_HEIGHT = 290; // initial guess; the real height is measured at runtime
+const CARD_HEIGHT = 290;
 const TARGET_PADDING = 6;
 const GAP = 16;
 
@@ -53,7 +53,6 @@ export function TourOverlay() {
   const [cardHeight, setCardHeight] = useState(CARD_HEIGHT);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Measure target element position
   const measureTarget = () => {
     if (!activeStep || !activeStep.targetSelector) {
       setTargetRect((prev) => (prev === null ? prev : null));
@@ -69,7 +68,6 @@ export function TourOverlay() {
     const r = el.getBoundingClientRect();
     const zoom = getRootZoom();
 
-    // Divide viewport coordinates by zoom factor because overlay is mounted inside #root
     const next: TargetRect = {
       left: r.left / zoom - TARGET_PADDING,
       top: r.top / zoom - TARGET_PADDING,
@@ -95,16 +93,11 @@ export function TourOverlay() {
       return;
     }
 
-    // Measure now, then track the target every frame: targets can sit inside
-    // animating drawers/sheets, so fixed-delay retries end up stale. State only
-    // updates when the rect actually changes (see measureTarget).
     measureTarget();
 
     let raf = 0;
     const measure = () => {
       measureTarget();
-      // Use the card's real height (it varies with copy length and the glove-size
-      // buttons) so placement/clamping never lets it overflow the viewport.
       const h = cardRef.current?.offsetHeight;
       if (h) setCardHeight((prev) => (Math.abs(prev - h) < 1 ? prev : h));
     };
@@ -113,8 +106,6 @@ export function TourOverlay() {
       raf = window.requestAnimationFrame(frame);
     };
     raf = window.requestAnimationFrame(frame);
-    // rAF is paused while the page is not being painted (background tab / hidden
-    // pane); keep a slow timer so the spotlight still catches up.
     const interval = window.setInterval(measure, 150);
 
     const onResize = () => {
@@ -145,10 +136,8 @@ export function TourOverlay() {
   const viewportW = (typeof window !== "undefined" ? window.innerWidth : 1024) / zoom;
   const viewportH = (typeof window !== "undefined" ? window.innerHeight : 768) / zoom;
 
-  // Calculate tip card position adjacent to target without obscuring it
   let cardStyle: CSSProperties;
   if (!targetRect || !activeStep.targetSelector) {
-    // Step 1: Centered modal card
     cardStyle = {
       position: "fixed",
       left: "50%",
@@ -158,7 +147,6 @@ export function TourOverlay() {
       zIndex: 60,
     };
   } else {
-    // Candidate placements: bottom -> top -> right -> left
     const fitsBottom = targetRect.bottom + GAP + cardHeight <= viewportH - 16;
     const fitsTop = targetRect.top - GAP - cardHeight >= 16;
     const fitsRight = targetRect.right + GAP + CARD_WIDTH <= viewportW - 16;
@@ -180,7 +168,6 @@ export function TourOverlay() {
       posX = targetRect.left - GAP - CARD_WIDTH;
       posY = Math.max(16, Math.min(viewportH - cardHeight - 16, targetRect.top + (targetRect.height - cardHeight) / 2));
     } else {
-      // Fallback: place below or clamped
       posY = Math.max(16, Math.min(viewportH - cardHeight - 16, targetRect.bottom + GAP));
       posX = Math.max(16, Math.min(viewportW - CARD_WIDTH - 16, targetRect.left));
     }
@@ -203,13 +190,11 @@ export function TourOverlay() {
       aria-modal="true"
       aria-label={`Onboarding tour: ${activeStep.title}`}
       className={cn(
-        // Above portaled drawers/dialogs (z-50), which mount later in the DOM.
         "fixed inset-0 z-[100] pointer-events-auto select-none",
         isReduced ? "transition-opacity duration-100" : "transition-opacity duration-200"
       )}
       data-testid="tour-overlay"
     >
-      {/* SVG Mask Cutout over target area */}
       <svg
         className="fixed inset-0 size-full pointer-events-none"
         width="100%"
@@ -218,9 +203,7 @@ export function TourOverlay() {
       >
         <defs>
           <mask id="marswalk-tour-spotlight-mask">
-            {/* White background: dim everything */}
             <rect width="100%" height="100%" fill="white" />
-            {/* Black cutout: keeps target element bright */}
             {targetRect ? (
               <rect
                 x={targetRect.left}
@@ -234,7 +217,6 @@ export function TourOverlay() {
             ) : null}
           </mask>
         </defs>
-        {/* Dark dim overlay (85% black) with mask */}
         <rect
           width="100%"
           height="100%"
@@ -244,7 +226,6 @@ export function TourOverlay() {
         />
       </svg>
 
-      {/* Signature Marswalk Corner Brackets over the spotlight target */}
       {targetRect ? (
         <div
           aria-hidden="true"
@@ -261,7 +242,6 @@ export function TourOverlay() {
         </div>
       ) : null}
 
-      {/* Floating Tip Card */}
       <div
         ref={cardRef}
         style={cardStyle}
@@ -271,7 +251,6 @@ export function TourOverlay() {
           isReduced ? "animate-none" : "mw-reveal"
         )}
       >
-        {/* Header: step counter and simulated badge */}
         <div className="flex items-center justify-between gap-sm">
           <span className="t-data-telemetry text-fg-muted" data-testid="tour-step-counter">
             {stepIndexInScreen} of {totalStepsInScreen}
@@ -287,7 +266,6 @@ export function TourOverlay() {
           ) : null}
         </div>
 
-        {/* Title & Body Copy (<25 words) */}
         <div className="flex flex-col gap-xs">
           <h2 className="t-heading-m text-fg" data-testid="tour-title">
             {activeStep.title}
@@ -297,7 +275,6 @@ export function TourOverlay() {
           </p>
         </div>
 
-        {/* Controls: Next, Back, Skip tour, and Skip all — all with min 56px touch targets */}
         <div className="flex flex-col gap-sm pt-xs border-t border-line-subtle">
           <div className="flex items-center justify-between gap-sm">
             <Button
