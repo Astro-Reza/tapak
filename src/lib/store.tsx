@@ -2,11 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { POST_EVA_DEBRIEF_DONE } from "@/data/mission";
 
-/**
- * Session state shared across screens so it survives navigation.
- * The Figma screens are snapshots at different mission times (13:20, 15:38,
- * 17:40), so the Hub and Debrief keep separate post-EVA checklist states.
- */
 export type ChecklistKey = "pre" | "during" | "post" | "post-debrief";
 
 type DoneState = Record<ChecklistKey, ReadonlySet<string>>;
@@ -14,7 +9,6 @@ type DoneState = Record<ChecklistKey, ReadonlySet<string>>;
 type Store = {
   done: DoneState;
   toggle: (list: ChecklistKey, id: string) => void;
-  /** Clears every tick of one list (new EVA, new sheet). */
   resetList: (list: ChecklistKey) => void;
   routeCommitted: boolean;
   commitRoute: () => void;
@@ -22,10 +16,6 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null);
 
-/**
- * Checklist ticks persist on the device so a reload or a dropped tab does
- * not lose them. Bump the version when item ids change meaning.
- */
 const STORAGE_KEY = "marswalk.checklists.v1";
 const KEYS: ChecklistKey[] = ["pre", "during", "post", "post-debrief"];
 
@@ -45,7 +35,6 @@ function initialDone(): DoneState {
       }
     }
   } catch {
-    // Storage blocked or corrupt: start from the defaults.
   }
   return state;
 }
@@ -72,7 +61,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const plain = Object.fromEntries(KEYS.map((key) => [key, [...done[key]]]));
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(plain));
     } catch {
-      // Storage full or blocked: ticks stay in memory for this session.
     }
   }, [done]);
 
@@ -91,7 +79,6 @@ export function useStore(): Store {
   return store;
 }
 
-/** "14:00" + 95 min -> "15:35" */
 export function clockAfter(start: string, minutes: number): string {
   const [h, m] = start.split(":").map(Number);
   const total = h * 60 + m + minutes;

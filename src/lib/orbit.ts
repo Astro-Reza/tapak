@@ -1,9 +1,3 @@
-/**
- * Small orbit geometry for the Comms globe. Mars-fixed frame, +Y through the
- * north pole, one unit = one Mars radius. Circular orbits only: enough to draw
- * the relay planes and read an elevation, not a propagator.
- */
-
 export const MARS_RADIUS_KM = 3389.5;
 
 export type Vec3 = readonly [number, number, number];
@@ -13,18 +7,12 @@ export type RelayOrbit = {
   name: string;
   altitudeKm: number;
   inclinationDeg: number;
-  /** Longitude of the ascending node in the Mars-fixed frame at the snapshot time. */
   raanDeg: number;
-  /** Argument of latitude: angle along the orbit from the ascending node. */
   argLatDeg: number;
 };
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-/**
- * Point at a latitude and east longitude. Matches the UV layout of a three.js
- * sphere carrying an equirectangular texture centered on longitude 0.
- */
 export function latLonToVec(latDeg: number, lonDeg: number, radius = 1): Vec3 {
   const phi = rad(90 - latDeg);
   const theta = rad(lonDeg + 180);
@@ -37,7 +25,6 @@ export function latLonToVec(latDeg: number, lonDeg: number, radius = 1): Vec3 {
 
 export const orbitRadius = (altitudeKm: number) => (MARS_RADIUS_KM + altitudeKm) / MARS_RADIUS_KM;
 
-/** Position on a circular orbit at `argLatDeg` (defaults to the relay's own). */
 export function orbitPoint(
   orbit: Pick<RelayOrbit, "altitudeKm" | "inclinationDeg" | "raanDeg" | "argLatDeg">,
   argLatDeg = orbit.argLatDeg,
@@ -52,17 +39,12 @@ export function orbitPoint(
   return [node[0] * cu + east[0] * ci * su, node[1] * cu + si * su, node[2] * cu + east[2] * ci * su];
 }
 
-/** Elevation of a point above the local horizon of a surface site, in degrees. */
 export function elevationDeg(site: { latDeg: number; lonDeg: number }, point: Vec3): number {
   const up = latLonToVec(site.latDeg, site.lonDeg);
   const v = [point[0] - up[0], point[1] - up[1], point[2] - up[2]];
   const length = Math.hypot(v[0], v[1], v[2]);
   return (Math.asin((v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / length) * 180) / Math.PI;
 }
-
-/* =========================================================================
-   Authoritative Physical Constants & Reference Configurations
-   ========================================================================= */
 
 export const MARS_MU_KM3_S2 = 42828.37;
 export const SOL_S = 88775.244;
@@ -122,17 +104,11 @@ export const UPLINK_CONFIG: LinkConfig = {
   thresholdDbw: -133.0,
 };
 
-/* =========================================================================
-   Orbital Propagation & Geometric Functions
-   ========================================================================= */
-
-/** Orbital period around Mars for a circular orbit at altitude h (Kepler's 3rd Law). */
 export function orbitalPeriodS(altitudeKm: number): number {
   const a = MARS_RADIUS_KM + altitudeKm;
   return 2.0 * Math.PI * Math.sqrt(Math.pow(a, 3) / MARS_MU_KM3_S2);
 }
 
-/** Propagates circular orbit in Mars-fixed frame advancing argument of latitude and regressing node. */
 export function propagateRelayPosition(relay: RelayOrbit, timeS: number): Vec3 {
   const raan = relay.raanDeg - (360.0 * timeS) / SIDEREAL_DAY_S;
   const T = orbitalPeriodS(relay.altitudeKm);
@@ -145,7 +121,6 @@ export function propagateRelayPosition(relay: RelayOrbit, timeS: number): Vec3 {
   });
 }
 
-/** Calculates spherical slant range in kilometers from topocentric elevation and orbital altitude. */
 export function slantRangeKm(elevationDegVal: number, altitudeKm: number): number {
   const eRad = (elevationDegVal * Math.PI) / 180.0;
   const R = MARS_RADIUS_KM;
@@ -153,7 +128,6 @@ export function slantRangeKm(elevationDegVal: number, altitudeKm: number): numbe
   return Math.sqrt(a * a - Math.pow(R * Math.cos(eRad), 2)) - R * Math.sin(eRad);
 }
 
-/** Topocentric azimuth in degrees [0, 360) from site to 3D position vector in Mars-fixed frame. */
 export function azimuthDeg(site: { latDeg: number; lonDeg: number }, point: Vec3): number {
   const up = latLonToVec(site.latDeg, site.lonDeg);
   const phi = rad(90.0 - site.latDeg);
@@ -172,27 +146,17 @@ export function azimuthDeg(site: { latDeg: number; lonDeg: number }, point: Vec3
   return az;
 }
 
-/* =========================================================================
-   Link Budget Calculation & Atmospheric Attenuation Functions
-   ========================================================================= */
-
-/** Free Space Path Loss (ITU-R P.525). */
 export function fsplDb(distanceKm: number, frequencyMhz: number): number {
   if (distanceKm <= 0 || frequencyMhz <= 0) return 0.0;
   return 20.0 * Math.log10(distanceKm) + 20.0 * Math.log10(frequencyMhz) + 32.44;
 }
 
-/**
- * Elevation-dependent atmospheric attenuation (ITU-R P.676 cosecant model).
- * Enforces minimum elevation floor of 0.5 degrees to prevent division by zero at horizon.
- */
 export function atmosphericLossDb(elevationDegVal: number, zenithLossDb = 0.3, floorDeg = 0.5): number {
   const effectiveEl = Math.max(elevationDegVal, floorDeg);
   const elRad = (effectiveEl * Math.PI) / 180.0;
   return zenithLossDb / Math.sin(elRad);
 }
 
-/** Computes received power incorporating subtractive atmospheric attenuation. */
 export function receivedPowerDbw(side: LinkConfig, fsplVal: number, atmosLossVal: number): number {
   return (
     side.ptDbw +
@@ -205,7 +169,6 @@ export function receivedPowerDbw(side: LinkConfig, fsplVal: number, atmosLossVal
   );
 }
 
-/** Full link margin calculation at a given elevation and altitude. */
 export function calculateLinkMarginDb(
   side: LinkConfig,
   elevationDegVal: number,
@@ -220,15 +183,10 @@ export function calculateLinkMarginDb(
   return pr - side.thresholdDbw;
 }
 
-/**
- * Delta in link margin produced by atmospheric loss.
- * Delta = Margin(with atmos) - Margin(without atmos) = -A_atm < 0.
- */
 export function deltaAtmosphericMarginDb(elevationDegVal: number, zenithLossDb = 0.3): number {
   return -atmosphericLossDb(elevationDegVal, zenithLossDb);
 }
 
-/** Bisection solver finding the minimum usable elevation theta_min where Margin == 0 dB. */
 export function solveThetaMinDeg(
   side: LinkConfig,
   altitudeKm = 400.0,
@@ -254,7 +212,6 @@ export function solveThetaMinDeg(
   return hi;
 }
 
-/** Lanczos log-gamma approximation for regularized incomplete gamma evaluation. */
 function logGamma(z: number): number {
   const c = [
     76.18009172947146,
@@ -276,7 +233,6 @@ function logGamma(z: number): number {
   return -tmp + Math.log((2.5066282746310005 * ser) / x);
 }
 
-/** Lower regularized incomplete gamma P(a, x) per Numerical Recipes 6.2. */
 export function regularizedGammaP(a: number, x: number): number {
   if (x <= 0) return 0.0;
   const logPre = -x + a * Math.log(x) - logGamma(a);
@@ -319,7 +275,6 @@ export type GammaFitResult = {
   cdf: (x: number) => number;
 };
 
-/** Method of moments Gamma distribution fit for contact peak elevations. */
 export function fitGammaDistribution(samples: number[]): GammaFitResult {
   if (!samples || samples.length === 0) {
     return { k: 2.4, scale: 14.8, mean: 33.4, cdf: (x: number) => regularizedGammaP(2.4, x / 14.8) };
@@ -340,10 +295,6 @@ export function fitGammaDistribution(samples: number[]): GammaFitResult {
   };
 }
 
-/* =========================================================================
-   Pass Simulation & Constellation Propagation
-   ========================================================================= */
-
 export type PassTrackPoint = {
   timeS: number;
   az: number;
@@ -361,7 +312,6 @@ export type SimulatedPass = {
   track: PassTrackPoint[];
 };
 
-/** Simulates orbital passes for a constellation over a time interval [t0, t1]. */
 export function simulateConstellationPasses(
   site: { latDeg: number; lonDeg: number } = DEFAULT_SITE,
   relays: RelayOrbit[] = DEFAULT_RELAYS,
@@ -417,10 +367,6 @@ export function simulateConstellationPasses(
   }
   return passes.sort((a, b) => a.startS - b.startS);
 }
-
-/* =========================================================================
-   AR Telemetry Serializer & Candlestick Waterfall Stage Builder
-   ========================================================================= */
 
 export type McStatusOrbit = {
   t: number;

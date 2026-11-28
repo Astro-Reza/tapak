@@ -1,12 +1,3 @@
-/**
- * HUD Pass Synchronization and Active Trajectory Store.
- *
- * Provides shared state and persistence (localStorage + CustomEvent)
- * between Comms Passes screen ("Sync passes to HUD") and the FOV HUD screen,
- * ensuring seamless offline and online synchronization of Mars Relay Satellite (MRS)
- * orbital passes and sky trajectories.
- */
-
 import { useEffect, useState } from "react";
 
 export const HUD_PASS_STORAGE_KEY = "marswalk:hud:pass";
@@ -33,10 +24,6 @@ export type HudPassData = {
   syncedAt: number;
 };
 
-/**
- * Saves active pass trajectory to localStorage and dispatches a CustomEvent
- * for real-time reactive update across active screens.
- */
 export function saveHudPass(pass: HudPassData): void {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
@@ -48,9 +35,6 @@ export function saveHudPass(pass: HudPassData): void {
   }
 }
 
-/**
- * Loads persisted HUD pass trajectory from localStorage.
- */
 export function loadHudPass(): HudPassData | null {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
@@ -68,9 +52,6 @@ export function loadHudPass(): HudPassData | null {
   return null;
 }
 
-/**
- * Derives satellite position, flown/predicted trajectory, and labels from a pass track.
- */
 export function getSatelliteTrackState(pass: HudPassData, simElapsedS = 0) {
   const track = pass.track;
   if (!track || track.length === 0) {
@@ -88,14 +69,12 @@ export function getSatelliteTrackState(pass: HudPassData, simElapsedS = 0) {
     };
   }
 
-  // Determine target time
   const hasNegative = track.some((p) => p.timeS < 0);
   let targetT = simElapsedS;
   if (!hasNegative && pass.startS !== undefined) {
     targetT = simElapsedS - pass.startS;
   }
 
-  // Find closest point to targetT
   let bestIdx = 0;
   let minDiff = Infinity;
   for (let i = 0; i < track.length; i++) {
@@ -134,9 +113,6 @@ export function getSatelliteTrackState(pass: HudPassData, simElapsedS = 0) {
   };
 }
 
-/**
- * React hook that returns the active HUD pass, listening to sync events.
- */
 export function useHudPass(fallbackPass: HudPassData): {
   pass: HudPassData;
   isSynced: boolean;
@@ -174,7 +150,6 @@ export function useHudPass(fallbackPass: HudPassData): {
             setIsSynced(true);
           }
         } catch {
-          // ignore malformed storage data
         }
       }
     };

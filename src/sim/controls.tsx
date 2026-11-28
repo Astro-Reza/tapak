@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useMission } from "./mission";
 import { fmtLmst } from "./view";
 
-/** Segmented control with glove-size (56 px) items. */
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="flex flex-col gap-xs">
@@ -29,7 +28,6 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
-/** Route mode and EVA start. MARSWALK app rules and 60 kg suit model are fixed. */
 export function PlanControls() {
   const { settings, update, busy, data, ev } = useMission();
   const win = data ? windowOptions(data.hourly, ev?.end?.t ?? 217) : null;
@@ -80,7 +78,6 @@ export function PlanControls() {
   );
 }
 
-/** Loading / error state that keeps the screen layout. */
 export function MissionGate({ children }: { children: ReactNode }) {
   const { data, result, error } = useMission();
   if (error) return <p role="alert" className="p-xl t-body-m text-danger">{error}</p>;

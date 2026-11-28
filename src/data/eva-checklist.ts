@@ -1,13 +1,3 @@
-/**
- * EVA checklists, transcribed from the "EVA checklist" Google Sheet
- * (tabs: Pre-EVA, Post-EVA, Hold criteria), snapshot of 14 Nov 2026.
- * Source: Marswalk, Mars EVA Variable Taxonomy and From Data to Decision.
- *
- * The sheet is the source of truth. Item ids are positional
- * (`<list>-<block>.<row>`), so re-export the whole tab when rows move.
- */
-
-/** Who closes the item. See OWNER_KEY. */
 export type ChecklistOwner = "Auto" | "Auto+" | "Crew" | "IV" | "Med" | "Suit";
 
 export const OWNER_KEY: Record<ChecklistOwner, string> = {
@@ -21,21 +11,16 @@ export const OWNER_KEY: Record<ChecklistOwner, string> = {
 
 export type ChecklistItem = {
   id: string;
-  /** Short name of the step (sheet column "Item") */
   title: string;
-  /** Pass condition (sheet column "Check / threshold") */
   detail?: string;
-  /** Taxonomy variable codes, e.g. EB12; empty when the sheet shows a dash */
   codes: string[];
   owner?: ChecklistOwner;
-  /** Free right-hand label for lists without owner, e.g. a clock time */
   tag?: string;
 };
 
 export type ChecklistBlock = {
   id: string;
   title: string;
-  /** Time window (sheet column "When") */
   when?: string;
   items: ChecklistItem[];
 };
@@ -59,7 +44,6 @@ function build(list: ChecklistId, blocks: [title: string, when: string, rows: Ro
   }));
 }
 
-/** Pre-EVA checklist (T−24 h to hatch open): 41 items in 7 blocks. */
 export const PRE_EVA_BLOCKS: ChecklistBlock[] = build("pre", [
   [
     "Plan and route",
@@ -146,7 +130,6 @@ export const PRE_EVA_BLOCKS: ChecklistBlock[] = build("pre", [
   ],
 ]);
 
-/** Post-EVA checklist (hatch close to T+48 h): 26 items in 6 blocks. */
 export const POST_EVA_BLOCKS: ChecklistBlock[] = build("post", [
   [
     "Ingress and dust control",
@@ -212,9 +195,6 @@ export const POST_EVA_BLOCKS: ChecklistBlock[] = build("post", [
   ],
 ]);
 
-/* ---------- Hold and abort criteria ---------- */
-
-/** How firm the limit is: sourced from a standard, needs a margin, or needs a mission rule. */
 export type HoldStatus = "sourced" | "margin" | "rule";
 
 export type HoldCriterion = {
@@ -223,11 +203,9 @@ export type HoldCriterion = {
   codes: string[];
   limit: string;
   status: HoldStatus;
-  /** Sheet column "Source status", verbatim */
   source: string;
 };
 
-/** Four limits are sourced, two need a margin, six need a mission rule. */
 export const HOLD_CRITERIA: HoldCriterion[] = [
   { id: "hold-aerobic", title: "Aerobic capacity", codes: ["IB1"], limit: "VO2peak ≥ 36.5 mL/kg/min", status: "sourced", source: "Sourced (NASA partial-g EVA standard)" },
   { id: "hold-heat", title: "Body heat storage", codes: ["ED23"], limit: "Alert at 1.9 kJ/kg, abort at 3.0 kJ/kg", status: "sourced", source: "Sourced (NASA-STD-3001)" },
@@ -242,8 +220,6 @@ export const HOLD_CRITERIA: HoldCriterion[] = [
   { id: "hold-buddy", title: "Buddy separation", codes: ["EB16"], limit: "Maximum distance between EV crew", status: "rule", source: "Mission rule" },
   { id: "hold-dcs", title: "DCS watch window", codes: ["EA5"], limit: "Hours of symptom watch after repress", status: "rule", source: "Mission rule" },
 ];
-
-/* ---------- Selectors ---------- */
 
 export const CHECKLISTS: Record<ChecklistId, ChecklistBlock[]> = {
   pre: PRE_EVA_BLOCKS,
@@ -260,12 +236,10 @@ export function progressOf(items: ChecklistItem[], done: ReadonlySet<string>): P
   return { done: items.filter((item) => done.has(item.id)).length, total: items.length };
 }
 
-/** First open item in reading order: the step the crew is on. */
 export function nextOpenItem(blocks: ChecklistBlock[], done: ReadonlySet<string>): ChecklistItem | undefined {
   return flattenBlocks(blocks).find((item) => !done.has(item.id));
 }
 
-/** Open items grouped by who has to close them. */
 export function openByOwner(
   blocks: ChecklistBlock[],
   done: ReadonlySet<string>,
@@ -278,7 +252,6 @@ export function openByOwner(
   return out;
 }
 
-/** Hold criteria that share a variable code with the item, e.g. EB12 -> walkback distance. */
 export function holdCriteriaFor(item: ChecklistItem): HoldCriterion[] {
   return HOLD_CRITERIA.filter((criterion) => criterion.codes.some((code) => item.codes.includes(code)));
 }

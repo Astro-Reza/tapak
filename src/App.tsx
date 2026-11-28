@@ -17,7 +17,6 @@ import { HubScreen } from "@/screens/hub";
 import { LandingScreen } from "@/screens/landing";
 import { PlanScreen } from "@/screens/plan";
 
-/** FoV pulls in three.js (~600 kB); load it only when the screen opens. */
 const FovLazy = lazy(() => import("@/screens/fov").then((m) => ({ default: m.FovScreen })));
 function FovScreen() {
   return (
@@ -27,7 +26,6 @@ function FovScreen() {
   );
 }
 
-/** Each Figma screen is a snapshot at a mission time (LMST). */
 const CLOCK: Record<Route, string> = {
   landing: "13:20",
   hub: "13:20",
@@ -50,11 +48,6 @@ const SCREENS: Record<Route, () => React.JSX.Element> = {
 
 type Phase = "idle" | "cover" | "reveal";
 
-/**
- * Screen change (pattern 15): six surface-base columns snap in left to right,
- * the view swaps underneath, then the columns leave left to right. The top bar
- * never moves.
- */
 function useScreenChange(route: Route) {
   const [shown, setShown] = useState(route);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -98,7 +91,6 @@ export default function App() {
   const { shown, phase } = useScreenChange(route);
   const Screen = SCREENS[shown];
 
-  // The landing page is a document of its own: no mission top bar, no providers.
   if (route === "landing") return <LandingScreen />;
 
   return (
