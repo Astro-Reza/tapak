@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { DEFAULT_ACTIVE_PASS, DUMMY_COMMS_PASSES, DUMMY_COMMS_LINK } from "../../data/comms.ts";
 import { BUDGETS } from "../../data/mission.ts";
 import {
-  HUD_PASS_STORAGE_KEY,
   HUD_PASS_EVENT,
   getSatelliteTrackState,
   loadHudPass,
@@ -17,7 +16,6 @@ import {
   buildWaterfallStages,
   calculateLinkMarginDb,
   deltaAtmosphericMarginDb,
-  DOWNLINK_CONFIG,
   receivedPowerDbw,
   UPLINK_CONFIG,
 } from "../../lib/orbit.ts";
