@@ -1,13 +1,7 @@
-// Vercel Function for AR device telemetry streaming via Upstash Redis.
-// Exposes GET, POST, and OPTIONS at /ar-comms through the rewrite in vercel.json.
-//   GET  /ar-comms        -> { configured: bool, data: object | null, timestamp: number }
-//   POST /ar-comms        body = AR comms telemetry JSON matching PROJECT.md schema
-//                         -> { status: "ok", set: true } (or 204)
-// If Upstash Redis is unconfigured: GET answers { configured: false, data: null }, POST answers 503.
 
 const AR_KEY = 'marswalk:ar:comms';
 const PASSES_CHANNEL = 'marswalk:comms:passes';
-const MAX_BYTES = 1024 * 1024; // 1 MB payload limit
+const MAX_BYTES = 1024 * 1024;
 const DEFAULT_TTL_S = 3600;
 
 const CORS = {
@@ -16,7 +10,6 @@ const CORS = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-// The Upstash integration sets one of these pairs
 const upstashEnv = () => ({
   url: process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN,
@@ -31,7 +24,6 @@ const reply = (status, body) =>
     },
   });
 
-/** Runs Redis commands through Upstash's REST pipeline; returns their results in order. */
 async function redis(commands, { url, token }, fetchFn) {
   const r = await fetchFn(`${url}/pipeline`, {
     method: 'POST',
@@ -76,7 +68,6 @@ export function createArCommsHandler({
         return reply(200, { configured: true, data, timestamp: now() });
       }
 
-      // POST /ar-comms
       const text = await request.text();
       if (!text || !text.trim()) {
         return reply(400, { error: 'empty body' });

@@ -1,8 +1,5 @@
-// A* over the DTM grid. Default cost = oxygen used (telemetry model); pass `edge(i, j, run)` (models/cost.js)
-// to search on another cost. Cells steeper than the suit limit are blocked either way.
 import { o2ForLeg, minO2PerM, SUIT } from './telemetry.js';
 
-// grid: {rows, cols, cell:[cx,cz], x0, z0, elev:Float32Array, slope:Float32Array}
 export const toCell = (g, x, z) => [
   Math.min(g.rows - 1, Math.max(0, Math.round((z - g.z0) / g.cell[1]))),
   Math.min(g.cols - 1, Math.max(0, Math.round((x - g.x0) / g.cell[0]))),
@@ -11,7 +8,6 @@ export const cellXZ = (g, r, c) => [g.x0 + c * g.cell[0], g.z0 + r * g.cell[1]];
 
 export const NB = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
-// Binary min-heap on (priority, node).
 export class Heap {
   constructor() { this.p = []; this.n = []; }
   get size() { return this.n.length; }
@@ -33,12 +29,10 @@ export class Heap {
   }
 }
 
-// Returns [{x,z,y,slope}] from a to b (world metres), or null when no safe path exists.
 export function findPath(g, a, b, s = SUIT, edge = null) {
   const [ar, ac] = toCell(g, a[0], a[1]), [br, bc] = toCell(g, b[0], b[1]);
   const N = g.rows * g.cols, start = ar * g.cols + ac, goal = br * g.cols + bc;
   const cost = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
-  // custom costs have no proven lower bound per metre, so they search with h = 0 (Dijkstra)
   const h = edge ? () => 0 : (i) => { const r = (i / g.cols) | 0, c = i % g.cols;
     return Math.hypot((c - bc) * g.cell[0], (r - br) * g.cell[1]) * minO2PerM(s); };
   const heap = new Heap(); cost[start] = 0; heap.push(h(start), start);
@@ -51,7 +45,6 @@ export function findPath(g, a, b, s = SUIT, edge = null) {
       const nr = r + dr, nc = c + dc;
       if (nr < 0 || nc < 0 || nr >= g.rows || nc >= g.cols) continue;
       const j = nr * g.cols + nc;
-      // the start/goal cells are where the rover parked, so they're always allowed
       if (done[j] || (g.slope[j] > s.maxSlopeDeg && j !== goal)) continue;
       const run = Math.hypot(dc * g.cell[0], dr * g.cell[1]);
       const nc2 = cost[i] + (edge ? edge(i, j, run)
@@ -69,14 +62,13 @@ export function findPath(g, a, b, s = SUIT, edge = null) {
   return path.reverse();
 }
 
-// Loop through stops in order and back to the first; returns {path, legs:[{from,to,startIdx}]} or {error}.
 export function planLoop(g, stops, s = SUIT, edge = null) {
   const path = [], legs = [];
   for (let k = 0; k < stops.length; k++) {
     const a = stops[k], b = stops[(k + 1) % stops.length];
     const p = findPath(g, a.xz, b.xz, s, edge);
     if (!p) return { error: `No route under ${s.maxSlopeDeg}° from ${a.id} to ${b.id}` };
-    if (k > 0) p[0].dwell = s.dwellMin;   // science stop on arrival (stop 0 is the trailhead)
+    if (k > 0) p[0].dwell = s.dwellMin;
     legs.push({ from: a.id, to: b.id, startIdx: path.length ? path.length - 1 : 0 });
     if (path.length) path[path.length - 1].dwell = p[0].dwell;
     path.push(...(path.length ? p.slice(1) : p));
