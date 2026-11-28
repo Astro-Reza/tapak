@@ -35,7 +35,6 @@ def test_presets_loaded(db_conn):
     presets = get_presets(db_conn)
     assert len(presets) >= 6
 
-    # Verify first preset (EVA-07)
     p07 = next(p for p in presets if p["id"] == "EVA-07")
     assert p07["name"] == "Jezero West Delta"
     assert p07["sol"] == 412
@@ -71,20 +70,17 @@ def test_checklist_structure(db_conn):
     total_pre_items = sum(len(b["items"]) for b in pre["blocks"])
     assert total_pre_items == 41
 
-    # Check item structure and taxonomy codes
     item_1_1 = pre["blocks"][0]["items"][0]
     assert item_1_1["id"] == "pre-1.1"
     assert "EB1" in item_1_1["codes"]
     assert item_1_1["owner"] == "Auto+"
-    assert item_1_1["isDone"] is True  # Seeded as done for EVA-07
+    assert item_1_1["isDone"] is True
 
-    # Check During-EVA
     during = get_checklist_with_blocks(db_conn, "during", preset_id="EVA-07")
     assert during is not None
     assert len(during["blocks"]) == 1
     assert len(during["blocks"][0]["items"]) == 6
 
-    # Check Post-EVA
     post = get_checklist_with_blocks(db_conn, "post", preset_id="EVA-07")
     assert post is not None
     assert len(post["blocks"]) == 6
@@ -92,24 +88,20 @@ def test_checklist_structure(db_conn):
 
 
 def test_checklist_toggle_and_reset(db_conn):
-    # Check initial state of pre-7.1
     pre = get_checklist_with_blocks(db_conn, "pre", preset_id="EVA-07")
     block_7 = pre["blocks"][6]
     item_7_1 = block_7["items"][0]
     assert item_7_1["id"] == "pre-7.1"
     assert item_7_1["isDone"] is False
 
-    # Mark pre-7.1 as done
     set_item_done(db_conn, "EVA-07", "pre-7.1", True, completed_by="Commander")
     pre_after = get_checklist_with_blocks(db_conn, "pre", preset_id="EVA-07")
     assert pre_after["blocks"][6]["items"][0]["isDone"] is True
 
-    # Mark it as undone
     set_item_done(db_conn, "EVA-07", "pre-7.1", False)
     pre_undone = get_checklist_with_blocks(db_conn, "pre", preset_id="EVA-07")
     assert pre_undone["blocks"][6]["items"][0]["isDone"] is False
 
-    # Reset entire Pre-EVA checklist for EVA-07
     reset_checklist_state(db_conn, "EVA-07", "pre")
     pre_reset = get_checklist_with_blocks(db_conn, "pre", preset_id="EVA-07")
     done_count = sum(

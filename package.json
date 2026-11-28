@@ -9,6 +9,7 @@
     "dev:lan": "vite --host",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
+    "check:py-comments": "python3 tools/checks/no_py_comments.py",
     "lint": "node tools/lint/run.mjs",
     "check:agents": "node tools/checks/agent-files.mjs",
     "preview": "vite preview",

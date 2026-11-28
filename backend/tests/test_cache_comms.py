@@ -146,7 +146,6 @@ def test_upstash_cache_publish_ar_comms_success(mock_cache: UpstashCache, fake_r
     assert res["error"] is None
     assert set(res["keys"]) == {"marswalk:ar:comms", "marswalk:comms:passes"}
 
-    # Verify keys in fake Redis store
     assert "marswalk:ar:comms" in fake_redis.kv
     assert fake_redis.kv["marswalk:ar:comms"]["ttl"] == 1800
     stored_ar = json.loads(fake_redis.kv["marswalk:ar:comms"]["value"])
@@ -156,15 +155,14 @@ def test_upstash_cache_publish_ar_comms_success(mock_cache: UpstashCache, fake_r
     assert "marswalk:comms:passes" in fake_redis.kv
     assert fake_redis.kv["marswalk:comms:passes"]["ttl"] == 1800
 
-    # Verify PubSub publication
     assert len(fake_redis.published) == 1
     assert fake_redis.published[0][0] == "marswalk:comms:passes"
 
 
 def test_upstash_cache_publish_ar_comms_network_error(mock_cache: UpstashCache, fake_redis: FakeRedisStore):
     """UpstashCache handles network errors gracefully without crashing caller."""
-    fake_redis.fail_attempts = 2  # Fail both attempt 0 and retry attempt 1
-    fake_redis.fail_status = None  # Causes OSError
+    fake_redis.fail_attempts = 2
+    fake_redis.fail_status = None
 
     res = mock_cache.publish_ar_comms({"some": "telemetry"})
     assert res["published"] is False
@@ -240,13 +238,11 @@ def test_comms_publish_route_with_query_and_json_overrides(app_client, mock_cach
     """POST /comms/publish respects scenario overrides passed via query params or JSON body."""
     monkeypatch.setattr("marswalk_api.cache.get_cache", lambda: mock_cache)
 
-    # 1. Query param overrides
     resp = app_client.post("/comms/publish?now=12.5&lat=10.0")
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["status"] == "ok"
 
-    # 2. JSON body overrides
     custom_relays = [
         {"id": "test_l1", "name": "Custom-1", "altitude_km": 500, "inclination_deg": 45, "raan_deg": 10, "arg_lat_deg": 20}
     ]
@@ -276,7 +272,6 @@ def test_comms_publish_route_malformed_json_returns_400(app_client):
     assert "error" in data
     assert "Malformed JSON body" in data["error"]
 
-    # Also test truncated JSON payload
     resp2 = app_client.post("/comms/publish", data='{"relays": [bad_json', content_type="application/json")
     assert resp2.status_code == 400
     data2 = resp2.get_json()
@@ -286,14 +281,12 @@ def test_comms_publish_route_malformed_json_returns_400(app_client):
 
 def test_comms_publish_route_non_dict_json_returns_400(app_client):
     """POST /comms/publish with non-dict JSON body rejects with HTTP 400 Bad Request."""
-    # Array body
     resp = app_client.post("/comms/publish", data="[1, 2, 3]", content_type="application/json")
     assert resp.status_code == 400
     data = resp.get_json()
     assert "error" in data
     assert "JSON body must be an object" in data["error"]
 
-    # Scalar JSON bodies
     for scalar in ["null", '"string"', "123", "true"]:
         resp_scalar = app_client.post("/comms/publish", data=scalar, content_type="application/json")
         assert resp_scalar.status_code == 400
@@ -304,22 +297,18 @@ def test_comms_publish_route_valid_and_empty_json_bodies(app_client, mock_cache:
     """POST /comms/publish accepts valid JSON bodies and empty/whitespace bodies gracefully."""
     monkeypatch.setattr("marswalk_api.cache.get_cache", lambda: mock_cache)
 
-    # Empty body with application/json
     resp_empty = app_client.post("/comms/publish", data="", content_type="application/json")
     assert resp_empty.status_code == 200
     assert resp_empty.get_json()["status"] == "ok"
 
-    # Whitespace body with application/json
     resp_ws = app_client.post("/comms/publish", data="   \n  \t ", content_type="application/json")
     assert resp_ws.status_code == 200
     assert resp_ws.get_json()["status"] == "ok"
 
-    # Empty object body with application/json
     resp_obj = app_client.post("/comms/publish", data="{}", content_type="application/json")
     assert resp_obj.status_code == 200
     assert resp_obj.get_json()["status"] == "ok"
 
-    # Valid JSON body with overrides
     resp_valid = app_client.post("/comms/publish", json={"now": 14.2, "lat": -15.0})
     assert resp_valid.status_code == 200
     assert resp_valid.get_json()["status"] == "ok"

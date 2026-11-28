@@ -52,7 +52,6 @@ def relay_positions(relay: Relay, t_s: np.ndarray) -> np.ndarray:
     cu = (a * np.cos(u))[:, None]
     su = (a * np.sin(u))[:, None]
     north = np.array([0.0, 1.0, 0.0])
-    # Same combination as orbitPoint(): node * cos u + (east * cos i + north * sin i) * sin u
     return node * cu + (east * ci + north * si) * su
 
 

@@ -152,7 +152,6 @@ class TursoConnection:
     """
 
     def __init__(self, url: str, auth_token: Optional[str], timeout: float = 15.0):
-        # libsql://db-org.turso.io -> https://db-org.turso.io
         parts = urlsplit(re.sub(r"^(libsql|wss?)://", "https://", url.strip()))
         if parts.scheme not in ("https", "http") or not parts.hostname:
             raise ValueError(f"unsupported Turso URL: {url!r}")
@@ -171,7 +170,6 @@ class TursoConnection:
             raise TursoError("TURSO_DATABASE_URL is not set")
         return cls(url, os.environ.get("TURSO_AUTH_TOKEN"))
 
-    # -- transport -----------------------------------------------------------
 
     def _connect(self) -> http.client.HTTPConnection:
         cls = http.client.HTTPSConnection if self._scheme == "https" else http.client.HTTPConnection
@@ -183,7 +181,7 @@ class TursoConnection:
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         with self._lock:
-            for attempt in (0, 1):  # retry once on a dropped keep-alive socket
+            for attempt in (0, 1):
                 if self._http is None:
                     self._http = self._connect()
                 try:
@@ -199,7 +197,7 @@ class TursoConnection:
         if resp.status != 200:
             raise TursoError(f"Turso HTTP {resp.status}: {data[:300].decode(errors='replace')}")
         results = json.loads(data)["results"]
-        return results[:-1]  # drop the "close" result
+        return results[:-1]
 
     @staticmethod
     def _unwrap(res: dict) -> dict:
@@ -207,7 +205,6 @@ class TursoConnection:
             raise TursoError(res.get("error", {}).get("message", "statement failed"))
         return res["response"]
 
-    # -- sqlite3-like API ----------------------------------------------------
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Cursor:
         res = self._pipeline([{"type": "execute", "stmt": _stmt(sql, params)}])[0]
@@ -240,7 +237,6 @@ class TursoConnection:
     def executescript(self, script: str) -> None:
         self.batch((s, ()) for s in split_script(script))
 
-    # ``with conn:`` blocks in hub_db: each execute already autocommits.
     def __enter__(self) -> "TursoConnection":
         return self
 

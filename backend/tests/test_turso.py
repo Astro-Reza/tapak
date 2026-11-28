@@ -19,7 +19,7 @@ from marswalk_api.turso import Row, TursoConnection, _decode, _encode, split_scr
 @pytest.mark.parametrize("value", [None, 0, 412, -3, 9.0, 3.4, "EVA-07", "Sōtah", b"\x00\xffab"])
 def test_value_round_trip(value):
     enc = _encode(value)
-    if enc["type"] == "float":  # Turso sends floats as JSON numbers
+    if enc["type"] == "float":
         enc = {**enc, "value": float(enc["value"])}
     assert _decode(enc) == value
 
