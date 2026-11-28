@@ -39,9 +39,6 @@ def client():
     return create_app({"TESTING": True, "SERVE_DIST": False}).test_client()
 
 
-# ==============================================================================
-# 1. Topocentric Azimuth Calculation Tests
-# ==============================================================================
 
 
 def test_azimuth_cardinal_directions():
@@ -49,29 +46,23 @@ def test_azimuth_cardinal_directions():
     site = Site(lat_deg=18.43, lon_deg=77.42)
     east, north, up = topocentric_vectors(site)
 
-    # Unit checks
     assert np.isclose(np.linalg.norm(east), 1.0)
     assert np.isclose(np.linalg.norm(north), 1.0)
     assert np.isclose(np.linalg.norm(up), 1.0)
     assert np.isclose(np.dot(east, north), 0.0)
     assert np.isclose(np.dot(east, up), 0.0)
     assert np.isclose(np.dot(north, up), 0.0)
-    # Right-handed coordinate frame: east x north = up
     assert np.allclose(np.cross(east, north), up)
 
-    # Test North (0 deg)
     pt_north = up + north
     assert azimuth_deg(site, pt_north) == pytest.approx(0.0, abs=1e-5)
 
-    # Test East (90 deg)
     pt_east = up + east
     assert azimuth_deg(site, pt_east) == pytest.approx(90.0, abs=1e-5)
 
-    # Test South (180 deg)
     pt_south = up - north
     assert azimuth_deg(site, pt_south) == pytest.approx(180.0, abs=1e-5)
 
-    # Test West (270 deg)
     pt_west = up - east
     assert azimuth_deg(site, pt_west) == pytest.approx(270.0, abs=1e-5)
 
@@ -81,19 +72,15 @@ def test_azimuth_intermediate_quadrants_and_elevations():
     site = Site(lat_deg=0.0, lon_deg=0.0)
     east, north, up = topocentric_vectors(site)
 
-    # NE (45 deg) with elevation
     pt_ne = up + north + east + 0.5 * up
     assert azimuth_deg(site, pt_ne) == pytest.approx(45.0, abs=1e-5)
 
-    # SE (135 deg)
     pt_se = up - north + east
     assert azimuth_deg(site, pt_se) == pytest.approx(135.0, abs=1e-5)
 
-    # SW (225 deg)
     pt_sw = up - north - east
     assert azimuth_deg(site, pt_sw) == pytest.approx(225.0, abs=1e-5)
 
-    # NW (315 deg)
     pt_nw = up + north - east
     assert azimuth_deg(site, pt_nw) == pytest.approx(315.0, abs=1e-5)
 
@@ -103,19 +90,16 @@ def test_azimuth_multidimensional_arrays():
     site = Site(lat_deg=18.43, lon_deg=77.42)
     east, north, up = topocentric_vectors(site)
 
-    # 1D array
     pt_1d = up + east
     az_1d = azimuth_deg(site, pt_1d)
     assert np.asarray(az_1d).shape == ()
     assert float(az_1d) == pytest.approx(90.0, abs=1e-5)
 
-    # 2D array (4, 3)
     pts_2d = np.stack([up + north, up + east, up - north, up - east], axis=0)
     az_2d = azimuth_deg(site, pts_2d)
     assert az_2d.shape == (4,)
     np.testing.assert_allclose(az_2d, [0.0, 90.0, 180.0, 270.0], atol=1e-5)
 
-    # 3D array (2, 2, 3)
     pts_3d = pts_2d.reshape(2, 2, 3)
     az_3d = azimuth_deg(site, pts_3d)
     assert az_3d.shape == (2, 2)
@@ -135,9 +119,6 @@ def test_azimuth_orbit_trajectory_range():
     assert np.all(azs < 360.0)
 
 
-# ==============================================================================
-# 2. Configurable Relays via API & Scenario Overrides
-# ==============================================================================
 
 
 def test_scenario_with_overrides_relays():
@@ -149,7 +130,6 @@ def test_scenario_with_overrides_relays():
     assert isinstance(scn_new.relays, tuple)
     assert len(scn_new.relays) == 1
     assert scn_new.relays[0].id == "x1"
-    # Scenario must remain hashable
     assert isinstance(hash(scn_new), int)
 
 
@@ -238,9 +218,6 @@ def test_api_relays_query_on_comms_link(client):
     assert "budgets" in data
 
 
-# ==============================================================================
-# 3. Multi-Satellite Pass Detection & Pass Row relayId Tests
-# ==============================================================================
 
 
 def test_multi_satellite_constellation_5_plus_passes():
@@ -262,9 +239,6 @@ def test_multi_satellite_constellation_5_plus_passes():
         assert p["relay_id"] == p["relayId"]
 
 
-# ==============================================================================
-# 4. Active Pass & Trajectory Sampling (FOV HUD Contract)
-# ==============================================================================
 
 
 def test_active_pass_and_trajectory_sampling():
@@ -280,7 +254,6 @@ def test_active_pass_and_trajectory_sampling():
     assert ap is not None
     assert set(ap.keys()) >= {"relayId", "relayName", "startS", "endS", "maxElevationDeg", "track"}
 
-    # active_pass snake_case mirror
     ap_snake = payload["active_pass"]
     assert ap_snake is not None
     assert ap_snake["relay_id"] == ap["relayId"]
@@ -291,7 +264,6 @@ def test_active_pass_and_trajectory_sampling():
     assert track == ap["track"]
 
     for pt in track:
-        # Check camelCase fields required by FOV HUD
         assert "az" in pt and 0.0 <= pt["az"] < 360.0
         assert "el" in pt and pt["el"] >= scn.horizon_mask_deg
         assert "marginDb" in pt and math.isfinite(pt["marginDb"])
@@ -299,7 +271,6 @@ def test_active_pass_and_trajectory_sampling():
         assert "atmosLossDb" in pt and pt["atmosLossDb"] > 0.0
         assert "slantRangeKm" in pt and pt["slantRangeKm"] >= 400.0
 
-        # Check snake_case mirror fields
         assert pt["azimuth_deg"] == pt["az"]
         assert pt["elevation_deg"] == pt["el"]
         assert pt["uplink_margin_db"] == pt["marginDb"]
@@ -307,14 +278,10 @@ def test_active_pass_and_trajectory_sampling():
         assert pt["atmos_loss_db"] == pt["atmosLossDb"]
         assert pt["slant_range_km"] == pt["slantRangeKm"]
 
-        # Verify physics: atmospheric loss strictly matches model (accounting for el display rounding)
         expected_loss = float(atmos_loss_db(pt["el"], scn.uplink.atmos_zenith_db))
         assert pt["atmos_loss_db"] == pytest.approx(expected_loss, abs=0.25)
 
 
-# ==============================================================================
-# 5. Bad Request Validation Tests (400 Responses)
-# ==============================================================================
 
 
 def test_invalid_relays_malformed_json(client):

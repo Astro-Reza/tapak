@@ -6,3 +6,6 @@ dist
 !.env.example
 .DS_Store
 *.tsbuildinfo
+
+graphify-out/
+.codegraph/
