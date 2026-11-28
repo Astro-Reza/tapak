@@ -4,11 +4,6 @@ import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/marswalk/icons";
 
-/**
- * shadcn/ui Checkbox as the Figma "Checklist Item" box.
- * Pending: empty border-default box. Active: text-primary outline.
- * Done: neutral filled box with a check (no accent, per DESIGN.md).
- */
 function Checkbox({
   className,
   active = false,

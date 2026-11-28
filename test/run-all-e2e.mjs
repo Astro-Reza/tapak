@@ -1,13 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Unified E2E Test Suite Runner for Marswalk
- *
- * Sequentially executes:
- * 1. Node.js E2E Test Suite (`test/e2e-comms.test.mjs`)
- * 2. Python E2E Test Suite (`backend/tests/test_e2e_comms.py` via pytest)
- */
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +11,6 @@ console.log('================================================================');
 console.log('🚀 Running Marswalk End-to-End Comms & Link Budget Test Suites');
 console.log('================================================================\n');
 
-// 1. Run Node.js E2E Suite
 console.log('[1/2] Running Node.js E2E Test Suite (test/e2e-comms.test.mjs)...');
 const nodeTest = spawnSync(process.execPath, ['test/e2e-comms.test.mjs'], {
   cwd: rootDir,
@@ -32,7 +23,6 @@ if (nodeTest.status !== 0) {
 }
 console.log('✅ Node.js E2E test suite passed.\n');
 
-// 2. Discover Python interpreter and run Python E2E Suite
 console.log('[2/2] Running Python Backend E2E Test Suite (backend/tests/test_e2e_comms.py)...');
 
 let pythonCmd = 'python';

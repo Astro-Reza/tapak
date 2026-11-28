@@ -1,8 +1,3 @@
-// Configuration profiles. No rendering code.
-// SCIENCE profiles change model parameters (what the body and suit do).
-// POLICY profiles change mission rules (what the crew is allowed to do).
-// Neither is chosen silently: the UI shows the active pair and lets the planner switch.
-// Every value names its source; "engine" = MARSWALK/app telemetry.js SUIT, unchanged.
 import { SUIT } from './telemetry.js';
 
 export const SCIENCE_PROFILES = {
@@ -53,7 +48,6 @@ export const POLICY_PROFILES = {
 export const DEFAULT_SCIENCE = 'app-50kg';
 export const DEFAULT_POLICY = 'engine';
 
-// Suit object for the engine: SUIT with the science and policy values applied (SUIT itself is never mutated).
 export function suitFor(scienceId = DEFAULT_SCIENCE, policyId = DEFAULT_POLICY, extra = {}) {
   const sci = SCIENCE_PROFILES[scienceId], pol = POLICY_PROFILES[policyId];
   if (!sci) throw new Error(`unknown science profile ${scienceId}`);

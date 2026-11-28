@@ -1,5 +1,3 @@
-// After-EVA debrief: predicted vs "measured" per leg, and a k_suit calibration.
-// There is no real suit telemetry, so the measured values are a SIMULATED playback and labelled as such.
 
 export const SIM = { seed: 42, trueKSuit: 1.12, walkNoise: 0.05, stopNoise: 0.03, timeNoise: 0.04 };
 
@@ -8,7 +6,6 @@ function mulberry32(a) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// Deterministic playback: a suit that works `trueKSuit` times harder than predicted, plus per-leg noise.
 export function simulatePlayback(legs, sim = SIM, kSuitNow = 1) {
   const rnd = mulberry32(sim.seed), n = (w) => 1 + w * (2 * rnd() - 1);
   return legs.map((l) => ({ ...l,
@@ -16,11 +13,9 @@ export function simulatePlayback(legs, sim = SIM, kSuitNow = 1) {
     measStopO2L: l.stopO2L * n(sim.stopNoise), measWalkMin: l.walkMin * n(sim.timeNoise) }));
 }
 
-// k_suit that makes predicted walking O2 match the measurement.
 export const calibrateKSuit = (rows, kSuitNow = 1) =>
   kSuitNow * rows.reduce((t, r) => t + r.measWalkO2L, 0) / rows.reduce((t, r) => t + r.walkO2L, 0);
 
-// Render into `el`; onApply(k) is called when the crew accepts the calibration.
 export function renderDebrief(el, rows, kSuitNow, onApply, onClose) {
   const sum = (k) => rows.reduce((t, r) => t + r[k], 0), k = calibrateKSuit(rows, kSuitNow);
   const td = (v, d = 1) => `<td>${v.toFixed(d)}</td>`;

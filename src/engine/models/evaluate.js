@@ -1,19 +1,15 @@
-// Before-EVA planning: route a mode, measure it, decide go / no-go, pick the EVA window. No rendering code.
 import { SUIT, profile, stationLpm, weatherAt, MARS_HOUR_MIN } from '../telemetry.js';
 import { planLoop } from '../route.js';
 import { makeCost } from './cost.js';
 import { walkBackCheck } from './returnfield.js';
 
-export const DAYLIGHT = [7, 17]; // LMST hours treated as the safe working window (assumed)
-export const COLD_GROUND_K = 200; // below this, glove contact with rock is limited (assumed)
+export const DAYLIGHT = [7, 17];
+export const COLD_GROUND_K = 200;
 
-// Straight-line length of the stop loop: the shared yardstick for Q.
 export const loopLength = (stops) => stops.reduce((d, s, i) => {
   const t = stops[(i + 1) % stops.length]; return d + Math.hypot(t.xz[0] - s.xz[0], t.xz[1] - s.xz[1]);
 }, 0);
 
-// Plan one mode. weights = null keeps the handoff's least-oxygen search.
-// ctx = {grid, stops, env, field, judge, model, s}; judge = makeCost(...balanced) used to score every route alike.
 export function evaluatePlan(weights, { grid, stops, env, field, judge, model = null, s = SUIT, surrogate = null }) {
   const cost = weights ? makeCost(grid, { weights, model: model ?? undefined, s, surrogate }) : null;
   const plan = planLoop(grid, stops, s, cost?.edge);
@@ -30,7 +26,6 @@ export function evaluatePlan(weights, { grid, stops, env, field, judge, model = 
   return { plan, prof, end, wb, row, ...goNoGo(prof, wb, env, s) };
 }
 
-// Hard reasons stop the EVA; cautions are shown but do not.
 export function goNoGo(prof, wb, env, s = SUIT) {
   const end = prof.at(-1), reasons = [], cautions = [];
   if (!wb.ok) reasons.push(`Walk-back fails: ${(-wb.minMarginL).toFixed(0)} L short of the ${(s.reserveFrac * 100).toFixed(0)}% reserve.`);
@@ -51,8 +46,6 @@ function minGroundK(hourly, t0, t1) {
   return m;
 }
 
-// EVA start hours that fit the daylight window, each with its ground-temperature range; the warmest-coldest
-// moment wins (maximise the minimum ground temperature over the walk).
 export function windowOptions(hourly, durationMin, from = DAYLIGHT[0], to = DAYLIGHT[1]) {
   const hours = durationMin / MARS_HOUR_MIN, opts = [];
   for (let h = from; h + hours <= to + 1e-9; h++) {
@@ -64,7 +57,6 @@ export function windowOptions(hourly, durationMin, from = DAYLIGHT[0], to = DAYL
   return { opts, best: best?.hour ?? null };
 }
 
-// Walking and stop O2 per leg, predicted (used by the debrief).
 export function legBreakdown(plan, prof, s = SUIT) {
   const at = (pathIdx) => prof.find((p) => p.i === pathIdx);
   return plan.legs.map((leg, k) => {

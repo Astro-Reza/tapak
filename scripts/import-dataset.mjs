@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Copies the orbital map layers from a marswalk-dataset checkout into public/data/layers.
- *
- *   node scripts/import-dataset.mjs <path to marswalk-dataset>
- *
- * Reads data/processed/layers.json + layers.bin (float32 LE, [layers, rows, cols], NaN = no data)
- * and keeps only the layers the app does not compute itself: the CRISM band depths and THEMIS
- * thermal inertia. Slope, sky view and dose come from the app's own grid.bin and engine.
- * Source: https://github.com/Astro-Reza/marswalk-dataset
- */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

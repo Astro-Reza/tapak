@@ -5,11 +5,6 @@ import type { RelayPass } from "@/data/mission";
 import { Icon } from "./icons";
 import { Brackets } from "./primitives";
 
-/**
- * Relay satellite pass (Figma "Pass Row"). Margin = E[Pr] − Pth from the
- * gamma-distributed elevation model. The in-view pass carries the signature
- * brackets when `signature` is set. Values are simulated.
- */
 export function PassRow({
   pass,
   signature = false,
@@ -18,7 +13,6 @@ export function PassRow({
 }: {
   pass: RelayPass;
   signature?: boolean;
-  /** in-view pass: a slowly blinking green dot replaces the "· in view" text */
   liveDot?: boolean;
   style?: CSSProperties;
 }) {

@@ -40,7 +40,6 @@ function saveStorage(seenScreens: string[], skipAll: boolean): void {
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    // Storage quota or private browsing mode
   }
 }
 
@@ -53,7 +52,6 @@ export function TourProvider({
   route: Route;
   onNavigate?: (route: Route) => void;
   children: ReactNode;
-  /** Force hazard interruption for testing/demo */
   demoHazard?: boolean;
 }) {
   const initial = useMemo(loadStorage, []);
@@ -61,19 +59,15 @@ export function TourProvider({
   const [skipAll, setSkipAll] = useState<boolean>(initial.skipAll);
   const [activeStepId, setActiveStepId] = useState<number | null>(null);
 
-  // Sync to localStorage whenever seenScreens or skipAll change
   useEffect(() => {
     saveStorage(seenScreens, skipAll);
   }, [seenScreens, skipAll]);
 
-  // Listen to mission safety state for R4 Safety & Hazard Interrupts
   let missionEv: { verdict?: string; go?: boolean } | null = null;
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
     const mission = useMission();
     missionEv = mission.ev;
   } catch {
-    // Context may not be mounted in pure tests
   }
 
   const isSafetyInterrupted = Boolean(
@@ -81,27 +75,19 @@ export function TourProvider({
       (missionEv && (missionEv.verdict === "NO-GO" || missionEv.go === false))
   );
 
-  // Screen-specific mini-tour auto-trigger on first visit
   useEffect(() => {
     if (skipAll || isSafetyInterrupted) {
       return;
     }
 
-    // Only auto-start when no step is active; otherwise this effect would
-    // re-fire on every Next click and reset the tour to the first step.
     if (activeStepId !== null) {
       return;
     }
 
-    // Check if this screen was already seen
     if (!seenScreens.includes(route)) {
       const stepIds = SCREEN_STEPS[route];
       if (stepIds && stepIds.length > 0) {
-        // Small delay to allow route transition to settle
-        const timer = window.setTimeout(() => {
-          setActiveStepId(stepIds[0]);
-        }, 120);
-        return () => window.clearTimeout(timer);
+        setActiveStepId(stepIds[0]);
       }
     }
   }, [route, seenScreens, skipAll, isSafetyInterrupted, activeStepId]);
@@ -118,14 +104,12 @@ export function TourProvider({
     if (activeStepId === null) return;
 
     if (activeStepId === STEP_FINAL_ID) {
-      // Completed final step (final replayable step)
       setSeenScreens((prev) => (prev.includes("hub-end") ? prev : [...prev, "hub-end"]));
       setActiveStepId(null);
       return;
     }
 
     if (activeStepId === STEP_FINAL_ID - 1) {
-      // Completed Debrief step -> Mark debrief seen, navigate to Hub, and show the final step
       setSeenScreens((prev) => (prev.includes("debrief") ? prev : [...prev, "debrief"]));
       if (onNavigate) {
         onNavigate("hub");
@@ -138,10 +122,8 @@ export function TourProvider({
     const currentIndex = currentScreenSteps.indexOf(activeStepId);
 
     if (currentIndex >= 0 && currentIndex < currentScreenSteps.length - 1) {
-      // Next step within the current screen's mini-tour
       setActiveStepId(currentScreenSteps[currentIndex + 1]);
     } else {
-      // Completed the screen's mini-tour
       setSeenScreens((prev) => (prev.includes(route) ? prev : [...prev, route]));
       setActiveStepId(null);
     }
@@ -177,14 +159,12 @@ export function TourProvider({
   const replayTour = useCallback(
     (screenToReplay?: Route) => {
       const targetScreen = screenToReplay ?? route;
-      // Replaying explicitly un-mutes skipAll
       setSkipAll(false);
 
       if (targetScreen === "hub") {
         if (onNavigate && route !== "hub") {
           onNavigate("hub");
         }
-        // Restart from Step 1 on Hub
         setSeenScreens((prev) => prev.filter((s) => s !== "hub" && s !== "hub-end"));
         setActiveStepId(1);
       } else {

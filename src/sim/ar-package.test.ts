@@ -1,4 +1,3 @@
-// AR mission package: contract tests. Run: node src/sim/ar-package.test.ts (part of npm test)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -20,14 +19,10 @@ const data = {
   terrain: { size: app.terrain.size as [number, number], center: app.terrain.center },
   credits: app.credits ?? [],
 };
-const settings = { scienceId: "app-50kg", policyId: "engine", startLmst: 9, kSuit: 1, modelKey: "acsmScaled" } as const; // the app defaults (mission.tsx DEFAULTS)
+const settings = { scienceId: "app-50kg", policyId: "engine", startLmst: 9, kSuit: 1, modelKey: "acsmScaled" } as const;
 const result = planMission(data, settings as never);
 const near = (a: number, b: number, eps: number, msg: string) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} vs ${b}`);
 
-/**
- * Reference port of the lookup, written only from docs/AR_MISSION_PACKAGE.md (not from the engine source).
- * The Unity C# port follows the same steps; if this matches the package's checks, the spec is right.
- */
 function referenceLookup(pkg: ArMissionPackage, T: number) {
   const col = Object.fromEntries(pkg.profile.fields.map((f, i) => [f, i])) as Record<string, number>;
   const R = pkg.profile.rows, get = (r: number[], f: string) => r[col[f]];
@@ -52,7 +47,6 @@ for (const mode of ["efficient", "balanced", "safest"] as const) {
   if (!ev.prof || !ev.end) continue;
   const pkg = buildArPackage({ data, result, mode, settings, createdAt: "2026-11-14T00:00:00.000Z" });
 
-  // 1. header, deterministic, JSON-safe, small enough to ship to a phone
   assert.equal(pkg.format, AR_PACKAGE_FORMAT);
   assert.equal(pkg.version, AR_PACKAGE_VERSION);
   const json = JSON.stringify(pkg);
@@ -60,7 +54,6 @@ for (const mode of ["efficient", "balanced", "safest"] as const) {
   assert.equal(json, JSON.stringify(buildArPackage({ data, result, mode, settings, createdAt: "2026-11-14T00:00:00.000Z" })), "deterministic");
   assert.ok(json.length < 400_000, `${mode}: ${json.length} bytes`);
 
-  // 2. profile matches the engine within the stated rounding
   assert.deepEqual(pkg.profile.fields, PROFILE_FIELDS);
   assert.equal(pkg.profile.rows.length, ev.prof.length);
   for (const [i, p] of ev.prof.entries()) {
@@ -75,7 +68,6 @@ for (const mode of ["efficient", "balanced", "safest"] as const) {
   near(pkg.route.distanceM, ev.end.dist, 5e-3, "route distance");
   near(pkg.route.o2UsedL, ev.end.o2, 5e-4, "route O2");
 
-  // 3. waypoints: start, every stop, home; in route order, on the profile
   assert.equal(pkg.waypoints[0].id, "WP1");
   assert.equal(pkg.waypoints.at(-1)!.name, "Return");
   assert.equal(pkg.waypoints.length, ev.plan.legs.length + 1);
@@ -86,14 +78,12 @@ for (const mode of ["efficient", "balanced", "safest"] as const) {
     near(w.departT - w.arriveT, w.dwellMin, 1e-3, `${w.id} dwell`);
   }
 
-  // 4. calibration: origin at the start, heading marker on a long enough baseline
   const [origin, heading] = pkg.calibration.markers;
   assert.equal(origin.waypoint, "WP1");
   assert.ok(Math.hypot(heading.x - origin.x, heading.z - origin.z) >= 50, "heading baseline >= 50 m");
   assert.equal(pkg.rules.progressRequires.maxResidualM, pkg.calibration.maxResidualM);
   assert.equal(pkg.rules.scaledModeCountsProgress, false);
 
-  // 5. golden checks: the spec's reference lookup reproduces every one (what the C# port must also do)
   assert.ok(pkg.checks.length >= 10 && pkg.checks.some((c) => c.dwelling) && pkg.checks.some((c) => !c.dwelling));
   for (const c of pkg.checks) {
     const r = referenceLookup(pkg, c.T);
