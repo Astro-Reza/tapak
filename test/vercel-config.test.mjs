@@ -9,7 +9,7 @@ test("git deployments are off for every branch by default", () => {
   assert.equal(enabled?.["**"], false);
 });
 
-test("main and hardening are the only branches that deploy", () => {
+test("main is the only branch that deploys", () => {
   const allowed = Object.entries(enabled ?? {}).filter(([, on]) => on === true).map(([branch]) => branch);
-  assert.deepEqual(allowed.sort(), ["hardening", "main"]);
+  assert.deepEqual(allowed.sort(), ["main"]);
 });
