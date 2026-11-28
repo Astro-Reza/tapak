@@ -50,7 +50,6 @@ for f in sorted(ctx.glob("*.npz")):
         entry.update(file=f"{m['id']}.png", offset=m["offset"], scale=m["scale"], nodata=m["nodata"], p=m["p"])
         packed(d).save(dest / entry["file"], optimize=True)
         if d.shape[1] > 4000:
-            # a 4x coarser copy for the planet-wide view; the full grid loads once the map zooms in
             k = 4
             b = d[: d.shape[0] // k * k, : d.shape[1] // k * k].reshape(d.shape[0] // k, k, d.shape[1] // k, k)
             ok = b != m["nodata"]
@@ -68,7 +67,6 @@ for f in sorted(ctx.glob("*.npz")):
     rasters.append(entry)
     print(f"{entry['file']:24s} {d.shape[1]} x {d.shape[0]}  {(dest / entry['file']).stat().st_size / 1e6:.1f} MB")
 
-# 1 m HiRISE elevation of the patch, on the planning grid's footprint
 h = np.load(root / "data/processed/hires.npz")
 hm = json.loads(str(h["meta"]))
 packed(h["elev"]).save(dest / "site-elev.png", optimize=True)
@@ -81,7 +79,7 @@ for name in ("vectors.json",):
 shutil.copy(root / "data/processed/weather.json", dest / "weather.json")
 
 sys.path.insert(0, str(root))
-from gui import geo, glossary  # noqa: E402
+from gui import geo, glossary
 
 vectors = json.loads((ctx / "vectors.json").read_text(encoding="utf-8"))
 entries = [dataclasses.asdict(e) for e in glossary.all_entries(vectors, geo.BOOKMARKS)]
