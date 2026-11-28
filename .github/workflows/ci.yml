@@ -24,6 +24,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Agent instruction files
+        run: npm run check:agents
       - name: Engine + integration tests
         run: npm test
       - name: Production build

@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "node tools/lint/run.mjs",
+    "check:agents": "node tools/checks/agent-files.mjs",
     "preview": "vite preview",
     "test": "node scripts/run-tests.mjs",
     "test:tour": "node test/tour.test.ts",
