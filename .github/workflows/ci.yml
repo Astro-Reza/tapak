@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - name: TypeScript
         run: npm run typecheck
+      - name: Markdown allowlist
+        run: npm run check:markdown
       - name: Lint
         run: npm run lint
       - name: Agent instruction files
