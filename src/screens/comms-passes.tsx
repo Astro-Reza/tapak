@@ -10,15 +10,10 @@ import { SOURCE_LABEL, useCommsPasses } from "@/lib/comms-api";
 import { saveHudPass, type HudPassData } from "@/lib/hud-pass";
 import { motionMs, stagger } from "@/lib/motion";
 
-/** three.js is only needed here, so it stays out of the other screens' bundle. */
 const MarsGlobe = lazy(() => import("@/components/marswalk/mars-globe"));
 
 const PASS_CHIP_W = 40;
 
-/**
- * 06 · Comms · Pass Prediction. The screen fills the frame and never scrolls
- * as a whole: the globe takes the free space and only the pass list scrolls.
- */
 export function CommsPassesScreen() {
   const toast = useToast();
   const { data, source } = useCommsPasses();
@@ -47,7 +42,6 @@ export function CommsPassesScreen() {
             onToggleSite={() => setSiteOpen((open) => !open)}
             className="min-h-0 flex-1"
             sitePanel={
-              /* Lock-on open: the site panel is born from the "You" marker */
               <div className="mw-lockon flex w-[280px] flex-col gap-xs rounded-sm border border-line-subtle bg-scrim p-md">
                 <p className="mw-flash-in whitespace-nowrap t-label-m text-fg" style={stagger(0, tick * 3)}>
                   {site.name}

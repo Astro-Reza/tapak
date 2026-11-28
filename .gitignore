@@ -6,3 +6,8 @@ dist
 !.env.example
 .DS_Store
 *.tsbuildinfo
+
+graphify-out/
+.codegraph/
+__pycache__/
+*.pyc

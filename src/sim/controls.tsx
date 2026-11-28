@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useMission } from "./mission";
 import { fmtLmst } from "./view";
 
-/** Segmented control with glove-size (56 px) items. */
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="flex flex-col gap-xs">
@@ -29,18 +28,11 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
-/** Route mode and EVA start. MARSWALK app rules and 60 kg suit model are fixed. */
 export function PlanControls() {
   const { settings, update, busy, data, ev } = useMission();
   const win = data ? windowOptions(data.hourly, ev?.end?.t ?? 217) : null;
   const hours = win?.opts.map((o) => o.hour) ?? [];
   const i = hours.indexOf(settings.startLmst);
-
-  useEffect(() => {
-    if (settings.policyId !== "engine" || settings.scienceId !== "app-60kg") {
-      update({ policyId: "engine", scienceId: "app-60kg" });
-    }
-  }, [settings.policyId, settings.scienceId, update]);
 
   return (
     <div className={cn("flex flex-col gap-sm", busy && "opacity-60")} aria-busy={busy}>
@@ -80,7 +72,6 @@ export function PlanControls() {
   );
 }
 
-/** Loading / error state that keeps the screen layout. */
 export function MissionGate({ children }: { children: ReactNode }) {
   const { data, result, error } = useMission();
   if (error) return <p role="alert" className="p-xl t-body-m text-danger">{error}</p>;

@@ -12,7 +12,6 @@ import { evaView, fmtHM, planView } from "@/sim/view";
 import { motionMs, stagger } from "@/lib/motion";
 import { PlanScreenLoaded, ROUTE_BOX } from "./plan";
 
-/** Four bars that drift on their own: 4 and 3 green, 2 yellow, 1 red. Simulated, not a measurement. */
 function SignalBars({ seed }: { seed: number }) {
   const [level, setLevel] = useState(4 - (seed % 2));
   useEffect(() => {
@@ -29,10 +28,6 @@ function SignalBars({ seed }: { seed: number }) {
   );
 }
 
-/**
- * Simulated 1 Hz heart-rate feed so the readout ticker has something to show.
- * Placeholder for the suit telemetry stream; not a measurement.
- */
 function useSimulatedHeartRate(start: number) {
   const [bpm, setBpm] = useState(start);
   useEffect(() => {
@@ -53,7 +48,6 @@ const FEED: { level: LogLevel; message: string }[] = [
   { level: "info", message: "Position fix updated" },
 ];
 
-/** Simulated system log: a new line every 3 s, newest first. Not real events. */
 function useSimulatedLog() {
   const [lines, setLines] = useState<{ time: string; level: LogLevel; message: string }[]>([]);
   useEffect(() => {
@@ -80,7 +74,6 @@ function EvaMapLoaded() {
   const live = useSimulatedLog();
   const group = motionMs("stagger-group");
   const { data, result, ev, evaT, setEvaT, playing, setPlaying } = useMission();
-  // Plan's own fit, so the walk is drawn on the Plan map's projection
   const view = useMemo(() => {
     const proj = planView(data!, result!, ev!, ROUTE_BOX).proj;
     return evaView(data!, result!, ev!, evaT, ROUTE_BOX, proj);
@@ -148,7 +141,7 @@ function EvaMapLoaded() {
           {view.position ? <p className="t-data-telemetry text-fg-secondary">{`${view.position.lat} · ${view.position.lon}`}</p> : null}
         </div>
         <Card className="-mx-lg shrink-0 rounded-none border-x-0 bg-raised">
-          <CardHeader title="Live telemetry" delay={group} />
+          <CardHeader title="Telemetry" meta="simulated · no suit link" delay={group} />
           <StatList className="px-md py-sm">
             <StatRow label="Heart rate" value={String(heartRate)} unit="bpm" />
             {view.telemetry.map((row) => (

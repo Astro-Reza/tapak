@@ -18,7 +18,14 @@ import numpy as np
 
 from . import layout
 from .config import SOL_S, LinkSide, Relay, Scenario
-from .link import GammaFit, SideResult, atmos_loss_db, evaluate_side, fit_gamma, margin_db
+from .link import (
+    GammaFit,
+    SideResult,
+    atmos_loss_db,
+    evaluate_side,
+    fit_gamma,
+    margin_db,
+)
 from .orbit import azimuth_deg, elevation_deg, relay_positions, slant_range_km
 
 MARS_HOUR_S = SOL_S / 24.0
@@ -26,7 +33,6 @@ MARS_MIN_S = SOL_S / 1440.0
 MINUS = "−"
 
 
-# ---------- formatting ----------
 
 
 def fmt_num(value: float, digits: int = 1, sign: bool = False) -> str:
@@ -45,7 +51,6 @@ def fmt_clock(hours: float) -> str:
     return f"{total // 60:02d}:{total % 60:02d}"
 
 
-# ---------- propagation ----------
 
 
 @dataclass(frozen=True)
@@ -83,7 +88,6 @@ def find_passes(scn: Scenario, t: np.ndarray, els: dict[str, np.ndarray]) -> lis
     return sorted(out, key=lambda p: p.start_s)
 
 
-# ---------- link side shared by both endpoints ----------
 
 
 @dataclass(frozen=True)
@@ -103,7 +107,6 @@ class LinkModel:
 def link_model(scn: Scenario) -> LinkModel:
     step = max(scn.step_s, 30.0)
     t = _times(0.0, scn.fit_sols * SOL_S, step)
-    # One sample per pass: its maximum elevation. Passes cut by the ends of the run are dropped.
     passes = [p for p in find_passes(scn, t, elevations(scn, t)) if t[0] < p.start_s and p.end_s < t[-1]]
     samples = np.array([p.max_el for p in passes])
     fit = fit_gamma(samples)
@@ -116,7 +119,6 @@ def _pass_margin(side: LinkSide, p: Pass, scn: Scenario) -> float:
     return float(margin_db(side, p.max_el, p.relay.altitude_km, scn.frequency_mhz))
 
 
-# ---------- GET /comms/passes ----------
 
 
 def passes_payload(scn: Scenario) -> dict:
@@ -128,9 +130,10 @@ def passes_payload(scn: Scenario) -> dict:
     t = _times(t0, SOL_S + 3 * MARS_HOUR_S, scn.step_s)
     els = elevations(scn, t)
     passes = find_passes(scn, t, els)
-    usable = lambda p: p.max_el >= theta_min  # noqa: E731
 
-    # Pass list: what is in view now, then what comes next.
+    def usable(p):
+        return p.max_el >= theta_min
+
     current = [p for p in passes if p.end_s > 0][: scn.pass_list_len]
     next_usable = next((p for p in passes if p.start_s > 0 and usable(p)), None)
     rows = []
@@ -158,7 +161,6 @@ def passes_payload(scn: Scenario) -> dict:
             }
         )
 
-    # Active pass: in view now at t=0, or next upcoming usable pass
     in_view = [p for p in passes if p.start_s <= 0 < p.end_s]
     active_p = max(in_view, key=lambda p: p.max_el) if in_view else next_usable
     if active_p is None:
@@ -225,7 +227,6 @@ def passes_payload(scn: Scenario) -> dict:
         }
         active_pass_track = track
 
-    # One sol from now: contact = some relay above θmin.
     sol = (t >= 0) & (t < SOL_S)
     covered = np.zeros_like(t, dtype=bool)
     for el in els.values():
@@ -248,7 +249,6 @@ def passes_payload(scn: Scenario) -> dict:
         {"label": "Coverage during EVA", "value": str(round(coverage * 100)), "unit": "%"},
     ]
 
-    # Contact-window strip: window_h hours from the half hour before now.
     strip_start_h = math.floor(scn.now_lmst_h * 2) / 2
     strip_t0 = (strip_start_h - scn.now_lmst_h) * MARS_HOUR_S
     minutes = round(scn.window_h * 60)
@@ -325,10 +325,9 @@ def passes_payload(scn: Scenario) -> dict:
     }
 
 
-# ---------- GET /comms/link ----------
 
 WEDGE_DEG = 3.0
-SHADE_FULL_DB = 11.25  # uplink margin drawn at full shade
+SHADE_FULL_DB = 11.25
 
 
 def link_payload(scn: Scenario) -> dict:
@@ -367,7 +366,6 @@ def link_payload(scn: Scenario) -> dict:
     }
 
 
-# ---------- AR Telemetry Payload ----------
 
 
 def format_ar_comms_payload(

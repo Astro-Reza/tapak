@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 MARS_RADIUS_KM = 3389.5
 MARS_MU_KM3_S2 = 42828.37
-SOL_S = 88775.244  # mean solar day
+SOL_S = 88775.244
 SIDEREAL_DAY_S = 88642.663
 
 
@@ -23,8 +23,8 @@ class Relay:
     name: str
     altitude_km: float
     inclination_deg: float
-    raan_deg: float  # node longitude in the Mars-fixed frame at the snapshot
-    arg_lat_deg: float  # angle along the orbit from the node at the snapshot
+    raan_deg: float
+    arg_lat_deg: float
 
     @property
     def short(self) -> str:
@@ -44,7 +44,7 @@ class LinkSide:
     """One direction of the UHF link, all in dB / dBW."""
 
     title: str
-    tx: str  # "relay" | "suit"
+    tx: str
     pt_dbw: float
     gt_dbi: float
     gr_dbi: float
@@ -72,20 +72,16 @@ class Scenario:
     frequency_mhz: float = 401.6
     downlink: LinkSide = DOWNLINK
     uplink: LinkSide = UPLINK
-    # Snapshot ("now") in local mean solar time, hours.
     now_lmst_h: float = 15.63
     eva_start_lmst_h: float = 14.0
     eva_end_lmst_h: float = 17.083
-    # Relays below this elevation are hidden by terrain and do not count as a pass.
     horizon_mask_deg: float = 0.0
-    # Propagation step and the number of sols simulated for the elevation fit.
     step_s: float = 10.0
     fit_sols: int = 20
-    # Hours shown on the contact-window strip, from the half hour before "now".
     window_h: float = 6.0
     pass_list_len: int = 5
 
-    def with_overrides(self, **kw) -> "Scenario":
+    def with_overrides(self, **kw) -> Scenario:
         site_kw = {k: kw.pop(k) for k in ("lat_deg", "lon_deg") if k in kw}
         if "relays" in kw:
             relays = kw.pop("relays")

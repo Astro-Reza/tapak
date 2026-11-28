@@ -1,18 +1,6 @@
-/**
- * Types for the Marswalk science engine (src/engine/*.js).
- *
- * UNITS (engine convention, never mixed):
- *   distance and coordinates: metres (x east, z south, y elevation above the Mars datum)
- *   time: minutes from EVA start (Earth minutes); LMST in Mars hours
- *   oxygen: litres at STP; power: W; energy: J
- *   dose: mSv (dose equivalent); slope: degrees; grade: rise / run
- *   pressure: Pa; temperature: K in weather records
- */
-
 export interface Grid {
   rows: number;
   cols: number;
-  /** cell size in metres [x, z] */
   cell: [number, number];
   x0: number;
   z0: number;
@@ -37,7 +25,6 @@ export interface Suit {
   bodyKg: number;
   suitKg: number;
   o2CapacityL: number;
-  /** m/min on flat ground */
   walkSpeed: number;
   maxSlopeDeg: number;
   cautionSlopeDeg: number;
@@ -45,7 +32,6 @@ export interface Suit {
   reserveFrac: number;
   kSuit: number;
   dwellMin: number;
-  /** ml/kg/min */
   stationVO2: number;
   evaLimitMin: number;
 }
@@ -53,16 +39,17 @@ export interface Suit {
 export interface PathPoint { x: number; z: number; y: number; slope: number; sky: number; cell: number; dwell?: number }
 export interface ProfileSample extends PathPoint {
   i: number;
-  /** minutes */
   t: number;
-  /** litres used so far */
   o2: number;
-  /** metres walked so far */
   dist: number;
-  /** mSv so far */
   dose: number;
 }
 export interface Leg { from: string; to: string; startIdx: number }
+export interface CostWeights { alpha: number; beta: number; delta: number }
+export function blend(t: number): CostWeights;
+export function findPath(g: Grid, a: [number, number], b: [number, number], s?: Suit, edge?: unknown): PathPoint[];
+export function profile(path: PathPoint[], s?: Suit, env?: Env | null, model?: unknown): ProfileSample[];
+export function oxygen(powerW: number, timeS: number): { vo2Lpm: number; o2L: number; o2g: number; co2L: number; heatW: number };
 export interface Plan { path: PathPoint[]; legs: Leg[]; error?: string }
 export interface WalkBack { ok: boolean; minMarginL: number; worstIdx: number }
 export interface PlanRow {
@@ -82,7 +69,6 @@ export interface Evaluation {
   reasons: string[];
   cautions: string[];
   verdict: Verdict;
-  /** straight-line km, furthest point from the start */
   maxFromStartKm: number;
   maxSlope: number;
 }
@@ -124,7 +110,6 @@ export function verdictOf(reasons: string[], cautions: string[]): Verdict;
 export const SUIT: Suit;
 export const MARS_G: number;
 export const RADIATION: { refUGyDay: number; refPressurePa: number; quality: number; phiMV: number; source: string };
-/** mSv/day at surface pressure (Pa) and sky-view fraction */
 export function doseRate(pressurePa: number, sky?: number): number;
 export function weatherAt(hourly: WeatherHour[], lmst: number): { lmst: number; airK?: number; groundK?: number; pressurePa?: number };
 export function envAt(env: Env | null, t: number, y: number): { pressurePa: number; lmst?: number; airK?: number; groundK?: number };
@@ -166,12 +151,16 @@ export type LinkType = "plan" | "status" | "alert" | "ack";
 export interface LinkMessage { type: LinkType; payload: unknown; from: string; sentAt: number; deliverAt: number }
 export interface Link { readonly delayS: number; setDelay(s: number): void; send(type: LinkType, payload: unknown): void; close(): void }
 export const DEFAULT_DELAY_S: number;
+export const LINK_TYPES: readonly LinkType[];
 export function createLink(opts: {
   role: string; onMessage: (m: LinkMessage) => void; name?: string; now?: () => number;
-  /** base URL of a sync/relay.js mailbox, to reach other devices (the Marswalk AR phone app) */
   relay?: string | null; fetchFn?: typeof fetch; onRelay?: (online: boolean) => void;
 }): Link;
 export function createRelay(opts?: { now?: () => number }): (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => boolean;
+export const KEEP_MS: number;
+export const KEEP_N: number;
+export const MAX_BYTES: number;
+export function parseLinkMessage(text: string): LinkMessage;
 
 export interface Recipe {
   v: 1; mode: Mode | "slider"; sliderT: number; modelKey: ModelKey; startLmst: number; kSuit: number; o2CapacityL: number;
@@ -184,12 +173,8 @@ export function summaryMatches(a: Recipe["summary"], b: Recipe["summary"]): bool
 
 export interface Sample {
   k: number; dwelling: boolean; dwellFrac?: number; x: number; z: number; y: number; t: number; dose: number; sky: number;
-  /** litres used so far */
   o2: number; dist: number; slope: number;
-  /** L/min at this moment */
   rate: number;
 }
-/** Position and consumables at EVA minute T (interpolated along the profile). */
 export function sampleAt(prof: ProfileSample[], T: number, s?: Suit): Sample;
-/** O2 litres spare above the walk-back reserve at `now` */
 export function walkBackMargin(grid: Grid, field: ReturnField, now: { x: number; z: number; o2: number }, s?: Suit): number;

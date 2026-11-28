@@ -1,11 +1,3 @@
-/**
- * Demo mission data for the Marswalk v1 iPad screens.
- *
- * DATA HONESTY: everything in this file is synthetic or modelled. Terrain,
- * slope cells, dose, temperatures, telemetry and relay passes are placeholders
- * from the Figma prototype, not Mars measurements. Screens that show them say
- * so. Replace this module with the real data pipeline and route engine.
- */
 import type { Status, LogLevel, TimelineKind } from "@/components/marswalk/primitives";
 import type { Point } from "@/components/marswalk/map";
 
@@ -17,11 +9,7 @@ export const MISSION = {
   crew: ["EVA-1 Reza", "EVA-2 Chanio"],
 } as const;
 
-/* ---------- Checklists ---------- */
-
 export type ChecklistEntry = { id: string; text: string; time: string };
-
-/* The Hub's Pre-EVA and Post-EVA checklists live in ./eva-checklist.ts (from the EVA checklist sheet). */
 
 export const DURING_EVA: ChecklistEntry[] = [
   { id: "eva-1", text: "Egress + HUD link check", time: "00:05" },
@@ -41,12 +29,9 @@ export const POST_EVA: ChecklistEntry[] = [
 ];
 export const POST_EVA_DEBRIEF_DONE = ["post-1", "post-2"];
 
-/* ---------- During-EVA timeline (minutes after 14:00) ---------- */
-
 export type TimelineEvent = {
   label: string;
   start: number;
-  /** minutes; comms passes use a fixed chip width instead */
   duration?: number;
   kind: TimelineKind;
 };
@@ -103,14 +88,11 @@ export const TIMELINE = {
   ] as TimelineTrack[],
 };
 
-/* ---------- Route plan ---------- */
-
 export type Waypoint = {
   id: string;
   name: string;
   detail: string;
   status: Status;
-  /** dot center on the planner map (1038 x 938) */
   plan?: Point;
 };
 
@@ -204,11 +186,8 @@ export const PLAN = {
   },
 };
 
-/* ---------- Data layers: stepped cells on a 24 px grid ---------- */
-
 export type LayerId = "slope" | "minerals" | "thermal" | "dose" | "link";
 
-/** Each row: y, x of the first cell, then one class letter per cell (L, M, H). */
 const SLOPE_ROWS: [number, number, string][] = [
   [192, 528, "LL"],
   [216, 528, "LLL"],
@@ -234,10 +213,6 @@ export const SLOPE_CELLS = SLOPE_ROWS.flatMap(([y, x0, classes]) =>
   [...classes].map((c, i) => ({ x: x0 + i * 24, y, color: SLOPE_COLOR[c as keyof typeof SLOPE_COLOR] })),
 );
 
-/**
- * Synthetic patches for the layers the Figma frame does not draw. Deterministic
- * value noise, mixed along each layer's own ramp. Not NASA data.
- */
 function patch(
   cx: number,
   cy: number,
@@ -254,7 +229,7 @@ function patch(
       const noise = Math.abs(Math.sin((gx + seed) * 12.9898 + (gy - seed) * 78.233) * 43758.5453) % 1;
       if (dist > 0.75 + noise * 0.3) continue;
       const value = Math.max(0, Math.min(1, 1 - dist + (noise - 0.5) * 0.35));
-      const stepped = Math.round(value * 4) / 4; // stepped cells, never soft gradients
+      const stepped = Math.round(value * 4) / 4;
       const color = mid
         ? stepped < 0.5
           ? `color-mix(in srgb, ${low}, ${mid} ${stepped * 200}%)`
@@ -272,8 +247,6 @@ export const LAYER_CELLS: Record<Exclude<LayerId, "link">, { x: number; y: numbe
   thermal: patch(600, 576, 4, 11, "var(--data-thermal-low)", "var(--data-thermal-high)", "var(--data-thermal-mid)"),
   dose: patch(216, 600, 3, 7, "var(--data-radiation-low)", "var(--data-radiation-high)"),
 };
-
-/* ---------- EVA map ---------- */
 
 export const EVA = {
   clock: "15:38",
@@ -359,8 +332,6 @@ export const EVA = {
   ],
 };
 
-/* ---------- Relay passes (simulated) ---------- */
-
 export type RelayPass = {
   id: string;
   name: string;
@@ -391,7 +362,6 @@ export const PASS_SUMMARY = [
   { label: "Coverage during EVA", value: "71", unit: "%" },
 ];
 
-/** Contact windows over the next 6 h, in minutes after 15:30 LMST. */
 export const CONTACT_WINDOWS = {
   minutes: 360,
   now: 8,
@@ -408,14 +378,11 @@ export const CONTACT_WINDOWS = {
   ],
 };
 
-/* ---------- Link budget (modelled: UHF 401.6 MHz, relays at 400 km) ---------- */
-
 export const LINK = {
   k: 2.4,
   lambda: 14.8,
   meanElevation: 33.4,
   uplinkThetaMin: 19.9,
-  /** Uplink margin shade per 3° wedge from horizon to zenith. null = outage. */
   wedgeShade: [
     null, null, null, null, null, null, null,
     0.276601, 0.305278, 0.331702, 0.356051, 0.378478, 0.399117, 0.418086, 0.435493,
@@ -512,8 +479,6 @@ export const BUDGETS: Budget[] = [
     status: "caution",
   },
 ];
-
-/* ---------- Debrief ---------- */
 
 export const DEBRIEF = {
   clock: "17:40",

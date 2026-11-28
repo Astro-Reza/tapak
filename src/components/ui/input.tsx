@@ -3,7 +3,6 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/marswalk/icons";
 
-/** shadcn/ui Input as the Figma "Search Field": white pill, icon at the right. */
 function SearchInput({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <label

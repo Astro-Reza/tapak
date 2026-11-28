@@ -1,4 +1,4 @@
-import test, { describe, it } from "node:test";
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -42,7 +42,6 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
         );
       }
 
-      // Final step is its own one-step tour
       const stepFinal = getStepById(18);
       assert.ok(stepFinal);
       assert.equal(stepFinal.stepInScreen, 1);
@@ -56,7 +55,6 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
         assert.ok(step.title.trim().length > 0, `Step ${step.id} must have non-empty title`);
         assert.ok(step.text.trim().length > 0, `Step ${step.id} must have non-empty text`);
 
-        // Count words separated by whitespace
         const words = step.text.trim().split(/\s+/).filter(Boolean);
         assert.ok(
           words.length < 60,
@@ -128,10 +126,8 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
 
   describe("R1 & R3: Target Anchors & Spotlight Selectors", () => {
     it("verifies target selectors for spotlight anchoring", () => {
-      // Step 1: whole screen (targetSelector is null)
       assert.equal(getStepById(1)?.targetSelector, null, "Step 1 whole screen targetSelector is null");
 
-      // Every other step must have a valid data-tour attribute selector
       const expectedSelectors: Record<number, string> = {
         2: '[data-tour="eva-presets"]',
         3: '[data-tour="main-nav"]',
@@ -196,28 +192,24 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
       const rootDir = join(import.meta.dirname, "..");
       const overlayCode = readFileSync(join(rootDir, "src/tour/tour-overlay.tsx"), "utf8");
 
-      // Verify Back button
       assert.ok(
         overlayCode.includes('data-testid="tour-back-button"') &&
         overlayCode.includes("min-h-[56px] min-w-[56px]"),
         "Back button must enforce min-h-[56px] min-w-[56px]"
       );
 
-      // Verify Next button
       assert.ok(
         overlayCode.includes('data-testid="tour-next-button"') &&
         overlayCode.includes("min-h-[56px] min-w-[56px]"),
         "Next button must enforce min-h-[56px] min-w-[56px]"
       );
 
-      // Verify Skip tour button
       assert.ok(
         overlayCode.includes('data-testid="tour-skip-button"') &&
         overlayCode.includes("min-h-[56px] min-w-[56px]"),
         "Skip button must enforce min-h-[56px] min-w-[56px]"
       );
 
-      // Verify Skip all button
       assert.ok(
         overlayCode.includes('data-testid="tour-skip-all-button"') &&
         overlayCode.includes("min-h-[56px] min-w-[56px]"),
@@ -269,12 +261,10 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
       const storageMock: Record<string, string> = {};
       const STORAGE_KEY = "marswalk.tour.v1";
 
-      // 1. Initial empty storage
       const initial = JSON.parse(storageMock[STORAGE_KEY] ?? '{"seenScreens":[],"skipAll":false}');
       assert.deepEqual(initial.seenScreens, []);
       assert.equal(initial.skipAll, false);
 
-      // 2. User completes Hub tour (steps 1-4)
       const afterHub = {
         version: 1,
         seenScreens: ["hub"],
@@ -286,7 +276,6 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
       assert.ok(parsedHub.seenScreens.includes("hub"));
       assert.equal(parsedHub.seenScreens.includes("plan"), false);
 
-      // 3. User skips Plan tour -> marks plan seen without silencing others
       parsedHub.seenScreens.push("plan");
       storageMock[STORAGE_KEY] = JSON.stringify(parsedHub);
 
@@ -296,7 +285,6 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
       assert.equal(parsedPlan.skipAll, false);
       assert.equal(parsedPlan.seenScreens.includes("eva"), false);
 
-      // 4. User clicks 'Skip all' -> sets skipAll = true
       parsedPlan.skipAll = true;
       storageMock[STORAGE_KEY] = JSON.stringify(parsedPlan);
 
@@ -314,7 +302,6 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
         seenScreens = parsed.seenScreens;
         skipAll = parsed.skipAll;
       } catch {
-        // Fallback to default safe state
         seenScreens = [];
         skipAll = false;
       }
@@ -326,17 +313,14 @@ describe("Marswalk Onboarding Tour Verification Suite (R1 - R5)", () => {
 
   describe("R4: Hazard & NO-GO Safety Interrupts", () => {
     it("verifies NO-GO evaluation immediately flags safety interruption", () => {
-      // Mission evaluation returns NO-GO
       const evaluationNoGo = { verdict: "NO-GO", go: false, reasons: ["Slope exceeds 20° limit"] };
       const isInterrupted = evaluationNoGo.verdict === "NO-GO" || evaluationNoGo.go === false;
       assert.equal(isInterrupted, true, "Tour must be interrupted on NO-GO");
 
-      // Mission evaluation returns GO
       const evaluationGo = { verdict: "GO", go: true, reasons: [] };
       const isInterruptedGo = evaluationGo.verdict === "NO-GO" || evaluationGo.go === false;
       assert.equal(isInterruptedGo, false, "Tour must not be interrupted on GO");
 
-      // Mission evaluation returns CAUTION
       const evaluationCaution = { verdict: "CAUTION", go: true, cautions: ["Slope above 15°"] };
       const isInterruptedCaution = evaluationCaution.verdict === "NO-GO" || evaluationCaution.go === false;
       assert.equal(isInterruptedCaution, false, "Tour proceeds on CAUTION (only NO-GO or Hazard interrupts)");

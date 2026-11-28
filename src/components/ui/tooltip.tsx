@@ -4,11 +4,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-/**
- * shadcn/ui Tooltip component styled for Marswalk.
- * Based on https://ui.shadcn.com/docs/components/radix/tooltip
- */
-
 function TooltipProvider({
   delayDuration = 200,
   ...props
@@ -101,13 +96,6 @@ function TooltipContent({
   );
 }
 
-/**
- * Convenience universal helper component for simple tooltips across the repo.
- * Usage:
- *   <SimpleTooltip content="Helpful hint">
- *     <Button>Hover me</Button>
- *   </SimpleTooltip>
- */
 export interface SimpleTooltipProps {
   content: React.ReactNode;
   children: React.ReactElement;

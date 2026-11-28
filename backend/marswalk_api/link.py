@@ -69,13 +69,12 @@ def theta_min_deg(
     return hi
 
 
-# ---------- gamma fit ----------
 
 
 @dataclass(frozen=True)
 class GammaFit:
-    k: float  # shape
-    scale: float  # λ, degrees
+    k: float
+    scale: float
     mean: float
 
     def cdf(self, x: float) -> float:
@@ -107,7 +106,6 @@ def regularized_gamma_p(a: float, x: float) -> float:
             if abs(term) < abs(total) * 1e-14:
                 break
         return total * math.exp(log_pre)
-    # Continued fraction for Q(a, x), modified Lentz.
     tiny = 1e-300
     b = x + 1.0 - a
     c = 1.0 / tiny
@@ -128,14 +126,13 @@ def regularized_gamma_p(a: float, x: float) -> float:
     return 1.0 - math.exp(log_pre) * h
 
 
-# ---------- one side of the budget ----------
 
 
 @dataclass(frozen=True)
 class SideResult:
     side: LinkSide
     fspl_db: float
-    fspl_spread_db: float  # standard deviation of FSPL over contact elevations
+    fspl_spread_db: float
     pr_dbw: float
     margin_db: float
     theta_min_deg: float

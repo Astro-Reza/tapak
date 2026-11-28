@@ -3,14 +3,6 @@ import { Drawer as DrawerPrimitive } from "vaul";
 
 import { cn } from "@/lib/utils";
 
-/**
- * The grab line floats over the top edge instead of taking a row, so a closed drawer can be a
- * single compact strip with its text centered.
- *
- * shadcn/ui Drawer (Radix Dialog under vaul) on Marswalk tokens. Slides up
- * from the bottom edge; only the grab handle drags it, so panels inside can
- * carry their own resize handles.
- */
 function Drawer({ handleOnly = true, ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   return <DrawerPrimitive.Root data-slot="drawer" handleOnly={handleOnly} {...props} />;
 }
@@ -36,7 +28,6 @@ function DrawerContent({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content> & {
   overlay?: boolean;
-  /** Click on the grab line, for toggling the drawer open and closed. */
   onHandleClick?: () => void;
 }) {
   return (

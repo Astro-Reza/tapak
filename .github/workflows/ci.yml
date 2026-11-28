@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
 
@@ -21,7 +22,71 @@ jobs:
       - run: npm ci
       - name: TypeScript
         run: npm run typecheck
+      - name: JavaScript type ratchet
+        run: npm run check:js-types
+      - name: Markdown allowlist
+        run: npm run check:markdown
+      - name: Agent skills in sync
+        run: npm run check:agent-skills
+      - name: Python comments
+        run: npm run check:py-comments
+      - name: Lint
+        run: npm run lint
+      - name: Agent instruction files
+        run: npm run check:agents
       - name: Engine + integration tests
         run: npm test
       - name: Production build
         run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Backend lint
+        run: ruff check .
+      - name: Backend tests
+        run: python -m pytest
+
+  commit-messages:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tools/checks/commit-messages.mjs "$BASE_SHA..$HEAD_SHA"
+
+  pr-description:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PR description sections
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-pr-body.mjs

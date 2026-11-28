@@ -18,9 +18,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config.update(
         MARSWALK_SCENARIO=Scenario(),
-        # Comma-separated list, or "*". The Vite dev server runs on :5173.
         CORS_ORIGINS=os.environ.get("MARSWALK_CORS_ORIGINS", "*"),
-        # Serve the built front-end (npm run build -> dist/) from "/" as well.
         SERVE_DIST=os.environ.get("MARSWALK_SERVE_DIST", "1") != "0",
         DIST_DIR=Path(os.environ.get("MARSWALK_DIST_DIR", DEFAULT_DIST)),
         JSON_SORT_KEYS=False,
@@ -30,10 +28,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
-    # Hub data lives in Turso when TURSO_DATABASE_URL is set (see hub_db.py).
-    # Without it on Vercel, whose filesystem is read-only except /tmp, fall
-    # back to a copy of the bundled SQLite file; toggles then last only while
-    # the function instance stays warm.
     if os.environ.get("VERCEL") and "HUB_DB_PATH" not in app.config and not os.environ.get(
         "TURSO_DATABASE_URL"
     ):
@@ -46,9 +40,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             shutil.copyfile(DEFAULT_DB_PATH, tmp_db)
         app.config["HUB_DB_PATH"] = tmp_db
 
-    from .routes import bp
-
     from .hub_routes import hub_bp
+    from .routes import bp
 
     app.register_blueprint(bp)
     app.register_blueprint(hub_bp)

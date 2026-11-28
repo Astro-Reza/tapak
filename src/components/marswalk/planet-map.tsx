@@ -6,13 +6,6 @@ import { isReducedMotion, motionMs } from "@/lib/motion";
 import { MARS_R, fmtKm, fmtLat, fmtLon, type Bounds, type Region } from "@/sim/context";
 import { Icon } from "./icons";
 
-/**
- * The dataset GUI's map (gui/mapview.py) on the web: one equirectangular canvas from the whole planet down to
- * the 1 m patch. Catalog rasters draw coarse to fine; the planning patch's own layers (orthoimage, planning-grid
- * rasters, route, waypoints) mount on top in their design-pixel frame. The camera is the one smooth motion on
- * the page (DESIGN-MOTION.md, map-camera 400 ms); everything else is stepped.
- */
-
 const DEG = 180 / Math.PI;
 export type GeoView = { lon: number; lat: number; h: number };
 export type MapTool = "pan" | "profile" | "region";
@@ -22,17 +15,14 @@ export type MapLabel = { name: string; lon: number; lat: number; kind: "site" | 
 export type MapTrack = { id: string; name: string; points: LonLat[] };
 export type MapFootprint = { id: string; name: string; bounds: Bounds };
 export type MapSite = {
-  /** lon/lat of the design frame's edges [west, east, south, north] */
   bounds: Bounds;
   size: { width: number; height: number };
-  /** drawn in design pixels and scaled with the map (orthoimage, rasters) */
   content: ReactNode;
-  /** drawn in screen pixels so markers keep their size; `at` maps design px to screen px */
   overlay?: (at: (x: number, y: number) => [number, number]) => ReactNode;
 };
 export type PlanetMapHandle = { flyTo: (v: GeoView) => void; fit: (b: Region, pad?: number) => void };
 
-const H_MIN = 0.004; // about 240 m of latitude on screen
+const H_MIN = 0.004;
 const H_MAX = 200;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const clampView = (v: GeoView): GeoView => ({ lon: clamp(v.lon, -180, 180), lat: clamp(v.lat, -90, 90), h: clamp(v.h, H_MIN, H_MAX) });
@@ -51,14 +41,12 @@ function projection(v: GeoView, W: number, H: number) {
 }
 type Proj = ReturnType<typeof projection>;
 
-/* #root is CSS-zoomed (index.css): client coordinates are screen px, layout (and the projection) is not. */
 const localScale = (el: HTMLElement) => el.getBoundingClientRect().width / (el.clientWidth || 1) || 1;
 const localXY = (el: HTMLElement, cx: number, cy: number): [number, number] => {
   const r = el.getBoundingClientRect(), z = localScale(el);
   return [(cx - r.left) / z, (cy - r.top) / z];
 };
 
-/** cubic-bezier(0.2, 0, 0, 1), the map easing token */
 function easeMap(t: number) {
   const bez = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
   let lo = 0, hi = 1;
@@ -70,12 +58,10 @@ function easeMap(t: number) {
   return bez(0, 1, (lo + hi) / 2);
 }
 
-/** Graticule spacing for about six lines over `span` degrees */
 const GRID_STEPS = [90, 45, 30, 15, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001, 0.0005];
 const gridStep = (span: number) => GRID_STEPS.find((s) => span / s >= 4) ?? GRID_STEPS[GRID_STEPS.length - 1];
 const decimals = (step: number) => Math.max(0, Math.ceil(-Math.log10(step) + 0.01));
 
-/** A scale bar near 120 px in 1, 2 or 5 x 10^k metres */
 function scaleBar(p: Proj) {
   const mpp = MARS_R / DEG / p.ppd;
   const target = 120 * mpp;
@@ -107,7 +93,6 @@ export function PlanetMap({
   children,
 }: {
   initial: GeoView;
-  /** where the locate button goes (the route) */
   home: GeoView;
   layers: MapLayer[];
   site?: MapSite | null;
@@ -118,13 +103,11 @@ export function PlanetMap({
   grid?: boolean;
   profile?: [LonLat, LonLat] | null;
   region?: Region | null;
-  /** status-line text after the coordinates (elevation) */
   readout?: (lon: number, lat: number) => string;
   onPick?: (p: LonLat) => void;
   onProfile?: (a: LonLat, b: LonLat) => void;
   onRegion?: (r: Region) => void;
   onHover?: (p: LonLat | null) => void;
-  /** the lon/lat window and pixels per degree, once the camera settles */
   onView?: (r: Region, ppd: number) => void;
   handle?: Ref<PlanetMapHandle>;
   className?: string;
@@ -180,7 +163,6 @@ export function PlanetMap({
   useImperativeHandle(handle, () => ({ flyTo, fit }), [flyTo, fit]);
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
-  /** zoom by `f` keeping the point under (x, y) still */
   const zoomAt = useCallback(
     (f: number, x: number, y: number, animate: boolean) => {
       const el = box.current!;
@@ -213,7 +195,6 @@ export function PlanetMap({
     return () => el.removeEventListener("wheel", wheel);
   }, [zoomAt]);
 
-  // report the settled window (the "in view" stretch and the full-resolution MOLA follow it)
   const onViewRef = useRef(onView);
   onViewRef.current = onView;
   useEffect(() => {
@@ -225,7 +206,6 @@ export function PlanetMap({
     return () => window.clearTimeout(id);
   }, [view, size, drag]);
 
-  // rasters, coarse to fine; only the visible source pixels are drawn
   useEffect(() => {
     const cv = canvas.current;
     if (!cv || !size.w) return;
@@ -249,7 +229,7 @@ export function PlanetMap({
       const r0 = Math.max(0, Math.floor((n - inn) / dlat)), r1 = Math.min(l.rows, Math.ceil((n - is) / dlat));
       if (c1 <= c0 || r1 <= r0) continue;
       const x0 = p.x(w + c0 * dlon), x1 = p.x(w + c1 * dlon), y0 = p.y(n - r0 * dlat), y1 = p.y(n - r1 * dlat);
-      ctx.imageSmoothingEnabled = (x1 - x0) / (c1 - c0) < 1; // nearest pixel once a data pixel is wider than a screen pixel
+      ctx.imageSmoothingEnabled = (x1 - x0) / (c1 - c0) < 1;
       ctx.imageSmoothingQuality = "high";
       ctx.globalAlpha = l.opacity;
       ctx.drawImage(l.image, c0, r0, c1 - c0, r1 - r0, x0, y0, x1 - x0, y1 - y0);
@@ -266,7 +246,6 @@ export function PlanetMap({
     status.current(ll ? `${fmtLat(ll[1])}  ${fmtLon(ll[0])}${readout ? `  ·  ${readout(ll[0], ll[1])}` : ""}` : null);
   };
 
-  /* ---------- overlays in screen pixels ---------- */
   const W = size.w, H = size.h;
   const vw = P.lon(0), ve = P.lon(W), vs = P.lat(H), vn = P.lat(0);
   const inView = (lon: number, lat: number) => lon >= vw && lon <= ve && lat >= vs && lat <= vn;
@@ -308,7 +287,6 @@ export function PlanetMap({
     return { id: t.id, name: t.name, d, end: last };
   });
   const siteRect = site ? rect(site.bounds) : null;
-  // the patch's basemap reaches past the design frame, so keep it mounted while it is within one frame of the view
   const siteShown =
     site && siteRect && siteRect.w >= 8 && siteRect.x - siteRect.w < W && siteRect.x + 2 * siteRect.w > 0 && siteRect.y - siteRect.h < H && siteRect.y + 2 * siteRect.h > 0;
   const siteAt = (x: number, y: number): [number, number] =>
@@ -351,13 +329,12 @@ export function PlanetMap({
           if (!d || d.id !== e.pointerId) return;
           const z = localScale(box.current!);
           const dx = (e.clientX - d.sx) / z, dy = (e.clientY - d.sy) / z;
-          if (!d.moved && Math.hypot(dx, dy) < 4) return; // a tap stays a click for the markers
+          if (!d.moved && Math.hypot(dx, dy) < 4) return;
           if (!d.moved) {
             d.moved = true;
             try {
               e.currentTarget.setPointerCapture(e.pointerId);
             } catch {
-              /* released already */
             }
           }
           if (tool === "pan") {
@@ -369,7 +346,6 @@ export function PlanetMap({
           const d = press.current;
           if (!d || d.id !== e.pointerId) return;
           const raw = lonLatAt(e.clientX, e.clientY);
-          // past the poles there is no planet: a tap there picks nothing, a drag stops at the pole
           const pole = (p: LonLat): LonLat => [p[0], Math.max(-90, Math.min(90, p[1]))];
           const b = pole(raw);
           if (!d.moved) {
@@ -503,7 +479,6 @@ export function PlanetMap({
   );
 }
 
-/** Cursor coordinates and elevation. Owns its state so moving the mouse never re-renders the map. */
 function StatusLine({ bind }: { bind: { current: (t: string | null) => void } }) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {

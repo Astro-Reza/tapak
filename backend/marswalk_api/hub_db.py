@@ -17,8 +17,9 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Union
 
 from .cache import NullCache, get_cache
 from .turso import TursoConnection
@@ -28,17 +29,17 @@ SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schema_hub.sql"
 SEED_DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "hub_dummy_data.json"
 
 Connection = Union[sqlite3.Connection, TursoConnection]
-Statement = Tuple[str, Sequence[Any]]
+Statement = tuple[str, Sequence[Any]]
 BUILTIN_CHECKLISTS = ("pre", "during", "post")
 
-_turso: Optional[TursoConnection] = None
+_turso: TursoConnection | None = None
 
 
 def turso_configured() -> bool:
     return bool(os.environ.get("TURSO_DATABASE_URL"))
 
 
-def get_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
+def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     """Local SQLite connection (default: the bundled marswalk_hub.db)."""
     path = db_path or DEFAULT_DB_PATH
     conn = sqlite3.connect(str(path))
@@ -55,7 +56,7 @@ def get_turso() -> TursoConnection:
     return _turso
 
 
-def connect(db_path: Optional[Path] = None) -> Connection:
+def connect(db_path: Path | None = None) -> Connection:
     """An explicit path wins; otherwise Turso if configured, else the local file."""
     if db_path is None and turso_configured():
         return get_turso()
@@ -63,17 +64,16 @@ def connect(db_path: Optional[Path] = None) -> Connection:
 
 
 def _cache_for(conn: Connection) -> NullCache:
-    # Only the shared Turso database is cached; local files are per-process.
     return get_cache() if isinstance(conn, TursoConnection) else NullCache()
 
 
-def _query_many(conn: Connection, statements: Iterable[Statement]) -> List[list]:
+def _query_many(conn: Connection, statements: Iterable[Statement]) -> list[list]:
     if isinstance(conn, TursoConnection):
         return conn.query_many(statements)
     return [conn.execute(sql, params).fetchall() for sql, params in statements]
 
 
-def _run_batch(conn: Connection, statements: List[Statement]) -> None:
+def _run_batch(conn: Connection, statements: list[Statement]) -> None:
     """Apply writes atomically: one Turso request, or one SQLite transaction."""
     if isinstance(conn, TursoConnection):
         conn.batch(statements)
@@ -84,7 +84,7 @@ def _run_batch(conn: Connection, statements: List[Statement]) -> None:
 
 
 def init_db(
-    db_path: Optional[Path] = None, seed: bool = True, conn: Optional[Connection] = None
+    db_path: Path | None = None, seed: bool = True, conn: Connection | None = None
 ) -> Connection:
     """Creates tables from schema and optionally loads initial seed data.
 
@@ -103,11 +103,10 @@ def init_db(
     return conn
 
 
-def seed_statements(data: Dict[str, Any]) -> List[Statement]:
+def seed_statements(data: dict[str, Any]) -> list[Statement]:
     """INSERT statements for the seed JSON (presets, checklists, state, holds)."""
-    out: List[Statement] = []
+    out: list[Statement] = []
 
-    # 1. Mission Presets & Tags
     for p in data.get("mission_presets", []):
         out.append((
             """
@@ -128,7 +127,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
                 (p["id"], tag),
             ))
 
-    # 2. Checklists, Blocks, Items, and Codes
     for cl in data.get("checklists", []):
         out.append((
             "INSERT OR REPLACE INTO checklists (id, title, phase, is_builtin, description) "
@@ -156,7 +154,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
                             (item["id"], code),
                         ))
 
-    # 3. Mission Checklist States
     for state in data.get("mission_checklist_states", []):
         out.append((
             """
@@ -168,7 +165,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
              state.get("completed_by"), state.get("notes")),
         ))
 
-    # 4. Hold Criteria & Codes
     for hc in data.get("hold_criteria", []):
         out.append((
             "INSERT OR REPLACE INTO hold_criteria (id, title, limit_expr, status, source) VALUES (?, ?, ?, ?, ?)",
@@ -183,7 +179,7 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
     return out
 
 
-def seed_db(conn: Connection, seed_file: Optional[Path] = None) -> None:
+def seed_db(conn: Connection, seed_file: Path | None = None) -> None:
     """Populates database with dummy data from hub_dummy_data.json."""
     path = seed_file or SEED_DATA_PATH
     if not path.is_file():
@@ -196,16 +192,13 @@ def seed_db(conn: Connection, seed_file: Optional[Path] = None) -> None:
     _cache_for(conn).invalidate()
 
 
-# -----------------------------------------------------------------------------
-# Catalogue loaders (static data; cached when backed by Turso)
-# -----------------------------------------------------------------------------
 
-def _load_presets(conn: Connection) -> List[Dict[str, Any]]:
+def _load_presets(conn: Connection) -> list[dict[str, Any]]:
     rows, tag_rows = _query_many(conn, [
         ("SELECT * FROM mission_presets ORDER BY sol ASC, id ASC", ()),
         ("SELECT preset_id, tag FROM mission_preset_tags ORDER BY tag ASC", ()),
     ])
-    tags: Dict[str, List[str]] = {}
+    tags: dict[str, list[str]] = {}
     for t in tag_rows:
         tags.setdefault(t["preset_id"], []).append(t["tag"])
     return [
@@ -230,7 +223,7 @@ def _load_presets(conn: Connection) -> List[Dict[str, Any]]:
     ]
 
 
-def _load_checklist(conn: Connection, checklist_id: str) -> Optional[Dict[str, Any]]:
+def _load_checklist(conn: Connection, checklist_id: str) -> dict[str, Any] | None:
     """Checklist with nested blocks and items, without completion state."""
     cl_rows, block_rows, item_rows, code_rows = _query_many(conn, [
         ("SELECT * FROM checklists WHERE id = ?", (checklist_id,)),
@@ -252,13 +245,13 @@ def _load_checklist(conn: Connection, checklist_id: str) -> Optional[Dict[str, A
         return None
     cl_row = cl_rows[0]
 
-    codes: Dict[str, List[str]] = {}
+    codes: dict[str, list[str]] = {}
     for c in code_rows:
         codes.setdefault(c["item_id"], []).append(c["code"])
 
-    items_by_block: Dict[str, List[Dict[str, Any]]] = {}
+    items_by_block: dict[str, list[dict[str, Any]]] = {}
     for it in item_rows:
-        item: Dict[str, Any] = {
+        item: dict[str, Any] = {
             "id": it["id"],
             "title": it["title"],
             "detail": it["detail"],
@@ -289,12 +282,12 @@ def _load_checklist(conn: Connection, checklist_id: str) -> Optional[Dict[str, A
     }
 
 
-def _load_hold_criteria(conn: Connection) -> List[Dict[str, Any]]:
+def _load_hold_criteria(conn: Connection) -> list[dict[str, Any]]:
     rows, code_rows = _query_many(conn, [
         ("SELECT * FROM hold_criteria ORDER BY id ASC", ()),
         ("SELECT criteria_id, code FROM hold_criteria_codes ORDER BY code ASC", ()),
     ])
-    codes: Dict[str, List[str]] = {}
+    codes: dict[str, list[str]] = {}
     for c in code_rows:
         codes.setdefault(c["criteria_id"], []).append(c["code"])
     return [
@@ -318,7 +311,7 @@ def _done_items(conn: Connection, preset_id: str) -> set:
     return {r["item_id"] for r in rows}
 
 
-def _with_state(checklist: Dict[str, Any], done: set) -> Dict[str, Any]:
+def _with_state(checklist: dict[str, Any], done: set) -> dict[str, Any]:
     return {
         **checklist,
         "blocks": [
@@ -328,15 +321,12 @@ def _with_state(checklist: Dict[str, Any], done: set) -> Dict[str, Any]:
     }
 
 
-# -----------------------------------------------------------------------------
-# Query Helpers
-# -----------------------------------------------------------------------------
 
 def get_presets(
     conn: Connection,
-    status: Optional[str] = None,
-    search: Optional[str] = None,
-) -> List[Dict[str, Any]]:
+    status: str | None = None,
+    search: str | None = None,
+) -> list[dict[str, Any]]:
     """Returns list of mission presets formatted matching frontend MissionPreset."""
     presets = _cache_for(conn).get_or_load("presets", lambda: _load_presets(conn))
     if status:
@@ -350,7 +340,7 @@ def get_presets(
     return presets
 
 
-def get_preset_by_id(conn: Connection, preset_id: str) -> Optional[Dict[str, Any]]:
+def get_preset_by_id(conn: Connection, preset_id: str) -> dict[str, Any] | None:
     wanted = preset_id.lower()
     return next((p for p in get_presets(conn) if p["id"].lower() == wanted), None)
 
@@ -358,8 +348,8 @@ def get_preset_by_id(conn: Connection, preset_id: str) -> Optional[Dict[str, Any
 def get_checklist_with_blocks(
     conn: Connection,
     checklist_id: str,
-    preset_id: Optional[str] = None,
-) -> Optional[Dict[str, Any]]:
+    preset_id: str | None = None,
+) -> dict[str, Any] | None:
     """Returns checklist with nested blocks and items, including completion status."""
     checklist = _cache_for(conn).get_or_load(
         f"checklist:{checklist_id}", lambda: _load_checklist(conn, checklist_id)
@@ -386,8 +376,8 @@ def set_item_done(
     preset_id: str,
     item_id: str,
     is_done: bool,
-    completed_by: Optional[str] = "Astronaut",
-    notes: Optional[str] = None,
+    completed_by: str | None = "Astronaut",
+    notes: str | None = None,
 ) -> None:
     """Toggles or sets the completion status of a checklist item for a preset."""
     with conn:
@@ -423,12 +413,12 @@ def reset_checklist_state(conn: Connection, preset_id: str, checklist_id: str) -
         return cursor.rowcount
 
 
-def get_hold_criteria(conn: Connection) -> List[Dict[str, Any]]:
+def get_hold_criteria(conn: Connection) -> list[dict[str, Any]]:
     """Returns hold criteria with associated taxonomy codes."""
     return _cache_for(conn).get_or_load("hold-criteria", lambda: _load_hold_criteria(conn))
 
 
-def get_hub_summary(conn: Connection, preset_id: str = "EVA-07") -> Dict[str, Any]:
+def get_hub_summary(conn: Connection, preset_id: str = "EVA-07") -> dict[str, Any]:
     """Generates an aggregated payload for the complete Hub dashboard."""
     presets = get_presets(conn)
     wanted = preset_id.lower()

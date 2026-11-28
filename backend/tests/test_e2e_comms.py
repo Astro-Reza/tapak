@@ -18,9 +18,8 @@ from __future__ import annotations
 import http.client
 import json
 import math
-import os
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import pytest
@@ -28,15 +27,10 @@ import pytest
 from marswalk_api import create_app
 from marswalk_api.cache import NullCache, UpstashCache
 from marswalk_api.comms import (
-    LinkModel,
-    Pass,
     elevations,
     find_passes,
-    fmt_clock,
-    fmt_num,
     link_model,
     link_payload,
-    lmst_h,
     passes_payload,
 )
 from marswalk_api.config import (
@@ -44,39 +38,29 @@ from marswalk_api.config import (
     DOWNLINK,
     MARS_MU_KM3_S2,
     MARS_RADIUS_KM,
-    SIDEREAL_DAY_S,
     SOL_S,
     UPLINK,
     LinkSide,
     Relay,
     Scenario,
-    Site,
 )
-from marswalk_api.layout import STAGES, budget_chart, y_of
+from marswalk_api.layout import budget_chart
 from marswalk_api.link import (
     ATMOS_FLOOR_DEG,
     GammaFit,
-    SideResult,
     atmos_loss_db,
     evaluate_side,
     fit_gamma,
     fspl_db,
     margin_db,
-    regularized_gamma_p,
     theta_min_deg,
 )
 from marswalk_api.orbit import (
     elevation_deg,
-    lat_lon_to_vec,
     period_s,
     relay_positions,
     slant_range_km,
 )
-
-
-# ==============================================================================
-# In-Memory Fake Upstash Redis Transport & Fixtures
-# ==============================================================================
 
 
 class FakeHTTPResponse:
@@ -94,15 +78,15 @@ class FakeRedisStore:
     """Pure in-memory state engine simulating Redis commands used by UpstashCache."""
 
     def __init__(self):
-        self.kv: Dict[str, dict] = {}
+        self.kv: dict[str, dict] = {}
         self.seq: int = 0
-        self.sorted_sets: Dict[str, List[Tuple[float, str]]] = {}
-        self.published: List[Tuple[str, str]] = []
+        self.sorted_sets: dict[str, list[tuple[float, str]]] = {}
+        self.published: list[tuple[str, str]] = []
         self.fail_attempts: int = 0
-        self.fail_status: Optional[int] = None
-        self.recorded_requests: List[dict] = []
+        self.fail_status: int | None = None
+        self.recorded_requests: list[dict] = []
 
-    def execute(self, cmd_args: List[str]) -> Any:
+    def execute(self, cmd_args: list[str]) -> Any:
         if not cmd_args:
             return None
         cmd = cmd_args[0].upper()
@@ -151,21 +135,21 @@ class FakeRedisStore:
         return None
 
 
-MAX_UPSTASH_PAYLOAD_BYTES = 1024 * 1024  # 1 MB REST payload limit per TEST_INFRA.md T2.B8
+MAX_UPSTASH_PAYLOAD_BYTES = 1024 * 1024
 
 
 class FakeHTTPConnection:
     """Mock http.client connection that routes requests to FakeRedisStore."""
 
-    def __init__(self, host: str, port: Optional[int] = None, timeout: float = 3.0, store: Optional[FakeRedisStore] = None):
+    def __init__(self, host: str, port: int | None = None, timeout: float = 3.0, store: FakeRedisStore | None = None):
         self.host = host
         self.port = port
         self.timeout = timeout
         self.store = store or FakeRedisStore()
-        self._last_resp: Optional[FakeHTTPResponse] = None
+        self._last_resp: FakeHTTPResponse | None = None
         self.closed = False
 
-    def request(self, method: str, url: str, body: Optional[str] = None, headers: Optional[dict] = None):
+    def request(self, method: str, url: str, body: str | None = None, headers: dict | None = None):
         self.store.recorded_requests.append({"method": method, "url": url, "body": body, "headers": headers})
         if self.store.fail_attempts > 0:
             self.store.fail_attempts -= 1
@@ -175,7 +159,6 @@ class FakeHTTPConnection:
             else:
                 raise OSError("Simulated socket timeout / connection reset")
 
-        # T2.B8: Enforce 1 MB payload size limit (HTTP 413 Payload Too Large)
         if body and len(body.encode("utf-8")) > MAX_UPSTASH_PAYLOAD_BYTES:
             self._last_resp = FakeHTTPResponse(413, {"error": "payload too large: exceeds 1MB limit"})
             return
@@ -200,7 +183,7 @@ def fake_redis_store() -> FakeRedisStore:
 @pytest.fixture
 def mock_upstash(fake_redis_store: FakeRedisStore, monkeypatch) -> UpstashCache:
     """Yields an UpstashCache hooked up to an offline in-memory FakeRedisStore."""
-    def fake_conn_factory(host: str, port: Optional[int] = None, timeout: float = 3.0):
+    def fake_conn_factory(host: str, port: int | None = None, timeout: float = 3.0):
         return FakeHTTPConnection(host, port=port, timeout=timeout, store=fake_redis_store)
 
     monkeypatch.setattr(http.client, "HTTPSConnection", fake_conn_factory)
@@ -315,13 +298,7 @@ def validate_ar_telemetry_payload(payload: Any) -> bool:
     return True
 
 
-# ==============================================================================
-# Tier 1: Equivalence-Class Feature Coverage (>=5 tests per feature)
-# ==============================================================================
 
-# ------------------------------------------------------------------------------
-# F1: Mars Relay Satellite Pass Simulation & Dynamic Configuration
-# ------------------------------------------------------------------------------
 
 
 def test_tier1_f1_01_default_constellation_pass_windows(client):
@@ -408,13 +385,12 @@ def test_tier1_f1_05_pass_trajectory_tracking_series():
     """T1.5: Pass trajectory points include continuous elevation and margin series suitable for FOV HUD."""
     scn = Scenario()
     relay = scn.relays[0]
-    t = np.arange(0, 1200, 10.0)  # 20-minute track
+    t = np.arange(0, 1200, 10.0)
     pts = relay_positions(relay, t)
     els = elevation_deg(scn.site, pts)
 
     assert len(els) == len(t)
     diffs = np.abs(np.diff(els))
-    # Trajectory must be smooth without sudden step jumps (max change < 5.0 deg per 10s)
     assert np.max(diffs) < 5.0
 
     margins = [margin_db(scn.uplink, el, relay.altitude_km, scn.frequency_mhz) for el in els]
@@ -432,9 +408,6 @@ def test_tier1_f1_06_keplerian_orbital_period():
     assert period_s(800.0) > period_s(400.0)
 
 
-# ------------------------------------------------------------------------------
-# F2: AR Device Integration via Upstash Redis
-# ------------------------------------------------------------------------------
 
 
 def test_tier1_f2_01_ar_schema_serialization():
@@ -509,19 +482,14 @@ def test_tier1_f2_05_ar_visor_payload_schema_compliance():
     assert set(track_pt.keys()) >= {"time_s", "azimuth_deg", "elevation_deg", "uplink_margin_db", "atmos_loss_db"}
 
 
-# ------------------------------------------------------------------------------
-# F3: Elevation-Based Link Budget & Bug Fix
-# ------------------------------------------------------------------------------
 
 
 def test_tier1_f3_01_fspl_itu_r_p525():
     """T3.1: Free Space Path Loss correctly computes distance attenuation per ITU-R P.525."""
-    # 20*log10(400) + 20*log10(401.6) + 32.44 = 136.557 dB
     expected = 20.0 * math.log10(400.0) + 20.0 * math.log10(401.6) + 32.44
     calculated = fspl_db(400.0, 401.6)
     assert calculated == pytest.approx(expected, rel=1e-5)
 
-    # Doubling distance increases FSPL by 6.0206 dB
     fspl_800 = fspl_db(800.0, 401.6)
     assert fspl_800 - calculated == pytest.approx(20.0 * math.log10(2.0), abs=1e-3)
 
@@ -533,9 +501,7 @@ def test_tier1_f3_02_atmospheric_attenuation_positive():
         loss = atmos_loss_db(el, 0.3)
         assert loss > 0.0
 
-    # Loss at zenith is exactly zenith_loss_db
     assert atmos_loss_db(90.0, 0.3) == pytest.approx(0.3, abs=1e-6)
-    # Cosecant model: loss decreases monotonically with elevation
     for i in range(len(elevations_test) - 1):
         assert atmos_loss_db(elevations_test[i], 0.3) > atmos_loss_db(elevations_test[i + 1], 0.3)
 
@@ -600,13 +566,7 @@ def test_tier1_f3_07_gamma_elevation_fit_and_outage():
     assert 0.0 < outage < 1.0
 
 
-# ==============================================================================
-# Tier 2: Boundary Value Analysis & Corner Cases (>=5 tests per feature)
-# ==============================================================================
 
-# ------------------------------------------------------------------------------
-# F1 Boundaries
-# ------------------------------------------------------------------------------
 
 
 def test_tier2_f1_01_horizon_grazing_slant_range():
@@ -654,9 +614,7 @@ def test_tier2_f1_05_polar_vs_equatorial_orbit_propagation():
     p_pts = relay_positions(polar, t)
     e_pts = relay_positions(equator, t)
 
-    # Polar orbit at quarter-period reaches +Y (North pole axis)
     assert p_pts[1, 1] == pytest.approx(p_pts[0, 0], abs=0.05)
-    # Equatorial orbit stays in the X-Z plane (Y = 0)
     assert np.allclose(e_pts[:, 1], 0.0, atol=1e-6)
 
 
@@ -670,34 +628,26 @@ def test_tier2_f1_06_boundary_clipped_passes_filtering():
     t = _times(0.0, scn.fit_sols * SOL_S, step)
     raw_passes = find_passes(scn, t, elevations(scn, t))
 
-    # Identify boundary-clipped passes crossing t[0] or t[-1]
     clipped_passes = [p for p in raw_passes if p.start_s <= t[0] or p.end_s >= t[-1]]
     unclipped_passes = [p for p in raw_passes if t[0] < p.start_s and p.end_s < t[-1]]
 
-    # Boundary passes must exist in this scenario to genuinely exercise the boundary condition
     assert len(clipped_passes) > 0, "Scenario must contain at least one boundary-clipped pass"
-    assert len(clipped_passes) == 2  # exactly 2 passes at start (t=0) and end (t=88800)
+    assert len(clipped_passes) == 2
 
-    # Call production link_model and verify boundary passes were excluded
     model = link_model(scn)
     assert model.pass_count == len(unclipped_passes)
     assert model.pass_count == len(raw_passes) - len(clipped_passes)
     assert model.pass_count < len(raw_passes)
 
-    # Verify that the statistical Gamma fit was fitted exclusively on unclipped passes
     raw_samples = np.array([p.max_el for p in raw_passes])
     raw_fit = fit_gamma(raw_samples)
     unclipped_samples = np.array([p.max_el for p in unclipped_passes])
     expected_fit = fit_gamma(unclipped_samples)
 
     assert model.fit.mean == pytest.approx(expected_fit.mean, rel=1e-5)
-    # The raw fit mean is ~29.19 deg, while the unclipped fit mean is ~25.25 deg
     assert model.fit.mean != pytest.approx(raw_fit.mean, abs=1.0)
 
 
-# ------------------------------------------------------------------------------
-# F2 Boundaries
-# ------------------------------------------------------------------------------
 
 
 def test_tier2_f2_01_unconfigured_credentials_graceful_fallback(monkeypatch):
@@ -711,21 +661,18 @@ def test_tier2_f2_01_unconfigured_credentials_graceful_fallback(monkeypatch):
     assert isinstance(cache, NullCache)
     assert not cache.enabled
 
-    # Should fall through to loader without crash
     loaded = cache.get_or_load("any_key", lambda: "fallback_val")
     assert loaded == "fallback_val"
 
 
 def test_tier2_f2_02_payload_size_limits_acceptance_and_rejection(mock_upstash: UpstashCache):
     """T2.B8: Large payloads within 1 MB are accepted; oversized payloads (> 1 MB) are rejected with HTTP 413."""
-    # 500 KB payload -> within 1 MB limit -> accepted by Upstash REST client
     valid_data = "x" * (500 * 1024)
     res_valid = mock_upstash.command("SET", "marswalk:ar:comms:valid", valid_data)
     assert res_valid == "OK"
     readback = mock_upstash.command("GET", "marswalk:ar:comms:valid")
     assert readback == valid_data
 
-    # 1.2 MB payload -> exceeds 1 MB limit -> rejected with HTTP 413
     large_data = "x" * (1200 * 1024)
     with pytest.raises(RuntimeError) as exc_info:
         mock_upstash.command("SET", "marswalk:ar:comms:oversized", large_data)
@@ -736,13 +683,11 @@ def test_tier2_f2_02_payload_size_limits_acceptance_and_rejection(mock_upstash: 
 
 def test_tier2_f2_03_network_timeout_and_5xx_retry_error_handling(mock_upstash: UpstashCache, fake_redis_store: FakeRedisStore):
     """T2.B9: Network timeout triggers successful retry; persistent 5xx error raises RuntimeError."""
-    # 1 attempt failure followed by success
     fake_redis_store.fail_attempts = 1
-    fake_redis_store.fail_status = None  # Causes OSError on attempt 0, success on attempt 1
+    fake_redis_store.fail_status = None
     res = mock_upstash.command("SET", "retry_key", "retry_val")
     assert res == "OK"
 
-    # Persistent 500 error on both attempts
     fake_redis_store.fail_attempts = 2
     fake_redis_store.fail_status = 500
     with pytest.raises(RuntimeError) as exc_info:
@@ -752,15 +697,12 @@ def test_tier2_f2_03_network_timeout_and_5xx_retry_error_handling(mock_upstash: 
 
 def test_tier2_f2_04_empty_or_null_payload_handling():
     """T2.B10: Empty, null, or corrupted AR telemetry payloads are rejected by schema validation."""
-    # 1. Null payload rejection
     with pytest.raises(ValueError, match="non-null dictionary"):
         validate_ar_telemetry_payload(None)
 
-    # 2. Empty payload rejection
     with pytest.raises(ValueError, match="missing required top-level keys"):
         validate_ar_telemetry_payload({})
 
-    # 3. Missing mandatory keys (missing constellation, relays)
     corrupted_missing_keys = {
         "timestamp": 1731681600,
         "link_budget": {"downlink_margin_db": 3.8, "uplink_margin_db": 1.5, "atmos_loss_db": 0.5, "delta_atmos_db": -0.5},
@@ -768,7 +710,6 @@ def test_tier2_f2_04_empty_or_null_payload_handling():
     with pytest.raises(ValueError, match="missing required top-level keys"):
         validate_ar_telemetry_payload(corrupted_missing_keys)
 
-    # 4. Corrupted active_pass track (missing required telemetry metrics)
     corrupted_track = {
         "timestamp": 1731681600,
         "constellation": "MRS",
@@ -778,14 +719,13 @@ def test_tier2_f2_04_empty_or_null_payload_handling():
             "aos": 15.0,
             "los": 16.0,
             "max_elevation_deg": 45.0,
-            "track": [{"time_s": 0}],  # missing azimuth_deg, elevation_deg, uplink_margin_db, atmos_loss_db
+            "track": [{"time_s": 0}],
         },
         "link_budget": {"downlink_margin_db": 3.8, "uplink_margin_db": 1.5, "atmos_loss_db": 0.5, "delta_atmos_db": -0.5},
     }
     with pytest.raises(ValueError, match="missing keys"):
         validate_ar_telemetry_payload(corrupted_track)
 
-    # 5. Corrupted link budget with positive atmospheric delta (positive margin bug regression)
     corrupted_positive_margin = {
         "timestamp": 1731681600,
         "constellation": "MRS",
@@ -795,7 +735,6 @@ def test_tier2_f2_04_empty_or_null_payload_handling():
     with pytest.raises(ValueError, match="delta_atmos_db must be negative"):
         validate_ar_telemetry_payload(corrupted_positive_margin)
 
-    # 6. Valid payload generated by production scenario passes cleanly
     scn = Scenario()
     valid_payload = build_ar_telemetry_payload(scn, passes_payload(scn), link_payload(scn))
     assert validate_ar_telemetry_payload(valid_payload) is True
@@ -807,9 +746,6 @@ def test_tier2_f2_05_high_concurrency_sequential_monotonic_ids(mock_upstash: Ups
     assert ids == list(range(1, 26))
 
 
-# ------------------------------------------------------------------------------
-# F3 Boundaries
-# ------------------------------------------------------------------------------
 
 
 def test_tier2_f3_01_horizon_limit_floor_clamping():
@@ -843,7 +779,6 @@ def test_tier2_f3_04_extreme_carrier_frequencies_monotonic_fspl():
     for i in range(len(fspls) - 1):
         assert fspls[i] < fspls[i + 1]
 
-    # Ratio between 32 GHz and 100 MHz
     diff = fspls[-1] - fspls[0]
     assert diff == pytest.approx(20.0 * math.log10(32000.0 / 100.0), abs=1e-3)
 
@@ -870,9 +805,6 @@ def test_tier2_f3_06_always_closed_link_budget_theta_min_and_outage():
     assert outage == 0.0
 
 
-# ==============================================================================
-# Tier 3: Cross-Feature Combinations (Pairwise & Multi-way Interactions)
-# ==============================================================================
 
 
 def test_tier3_f1_x_f3_constellation_pass_elevation_link_budget():
@@ -886,7 +818,6 @@ def test_tier3_f1_x_f3_constellation_pass_elevation_link_budget():
     passes = find_passes(scn, t, els)
 
     for p in passes:
-        # Check negative atmospheric delta across every active pass peak
         loss = atmos_loss_db(p.max_el, scn.uplink.atmos_zenith_db)
         margin = margin_db(scn.uplink, p.max_el, p.relay.altitude_km, scn.frequency_mhz)
         assert loss > 0.0
@@ -930,30 +861,22 @@ def test_tier3_f2_x_f3_telemetry_stream_carries_negative_atmos_delta(mock_upstas
 
 def test_tier3_f1_x_f2_x_f3_end_to_end_custom_relay_to_ar_publishing(mock_upstash: UpstashCache):
     """T3.X4 (F1 x F2 x F3): Full end-to-end integration: custom relay -> pass simulation -> link budget -> AR publish."""
-    # 1. Custom relay configuration
     custom_relay = Relay("l5", "MRS-L5", 500.0, 75.0, 80.0, 10.0)
     scn = Scenario(relays=(*DEFAULT_RELAYS, custom_relay))
 
-    # 2. Simulate passes
     passes_data = passes_payload(scn)
     link_data = link_payload(scn)
 
-    # 3. Build AR payload
     payload = build_ar_telemetry_payload(scn, passes_data, link_data)
 
-    # 4. Publish to Upstash Redis
     mock_upstash.command("SET", "marswalk:ar:comms", json.dumps(payload), "EX", 300)
 
-    # 5. Retrieve and verify
     received = json.loads(mock_upstash.command("GET", "marswalk:ar:comms"))
     assert len(received["relays"]) == 5
     assert received["link_budget"]["delta_atmos_db"] < 0
     assert received["active_pass"]["track"][0]["atmos_loss_db"] > 0
 
 
-# ==============================================================================
-# Tier 4: Real-World Mission Application Scenarios
-# ==============================================================================
 
 
 def test_tier4_scenario1_eva_comms_window_and_pass_handover():
@@ -967,19 +890,15 @@ def test_tier4_scenario1_eva_comms_window_and_pass_handover():
     eva_end_h = 18.0
     scn = Scenario(eva_start_lmst_h=eva_start_h, eva_end_lmst_h=eva_end_h, now_lmst_h=14.0)
 
-    t = np.arange(0, 4 * (SOL_S / 24.0), 30.0)  # 4 Mars hours
+    t = np.arange(0, 4 * (SOL_S / 24.0), 30.0)
     els = elevations(scn, t)
     passes = find_passes(scn, t, els)
 
     assert len(passes) >= 1
 
-    # Verify each pass has valid AOS, LOS, and link margin progression
     for p in passes:
-        aos_h = lmst_h(p.start_s, scn)
-        los_h = lmst_h(p.end_s, scn)
         assert p.minutes > 0.0
 
-        # Elevation and margin at AOS/LOS vs Peak
         loss_peak = atmos_loss_db(p.max_el, scn.downlink.atmos_zenith_db)
         loss_horizon = atmos_loss_db(scn.horizon_mask_deg, scn.downlink.atmos_zenith_db)
         assert loss_horizon > loss_peak
@@ -997,7 +916,6 @@ def test_tier4_scenario2_dust_storm_link_margin_collapse():
     tmin_clear = theta_min_deg(clear_downlink, 400.0, 401.6)
     tmin_storm = theta_min_deg(storm_downlink, 400.0, 401.6)
 
-    # In a dust storm, the required elevation angle to close the link surges
     assert tmin_storm > tmin_clear + 10.0
 
     fit = GammaFit(k=2.4, scale=14.8, mean=35.5)
@@ -1006,7 +924,6 @@ def test_tier4_scenario2_dust_storm_link_margin_collapse():
 
     assert outage_storm > outage_clear * 2.0
 
-    # Low-elevation margin collapses into danger
     margin_low_storm = margin_db(storm_downlink, 15.0, 400.0, 401.6)
     assert margin_low_storm < 0.0
 
@@ -1024,11 +941,9 @@ def test_tier4_scenario3_auxiliary_constellation_deployment_and_ar_stream(mock_u
     payload_6 = passes_payload(scn_6)
     assert len(payload_6["relays"]) == 6
 
-    # Summary passes per sol increases with 6 satellites
     passes_per_sol_6 = int(next(item["value"] for item in payload_6["summary"] if item["label"] == "Passes per sol"))
     assert passes_per_sol_6 >= 4
 
-    # Publish telemetry
     ar_payload = build_ar_telemetry_payload(scn_6, payload_6, link_payload(scn_6))
     mock_upstash.command("SET", "marswalk:ar:constellation_6", json.dumps(ar_payload), "EX", 300)
 
@@ -1044,7 +959,6 @@ def test_tier4_scenario4_ar_visor_disconnect_and_recovery(mock_upstash: UpstashC
     """
     mailbox_key = "marswalk:link:log"
 
-    # Push 5 consecutive telemetry packets while visor is disconnected
     for i in range(1, 6):
         seq = mock_upstash.command("INCR", "marswalk:link:seq")
         packet = {
@@ -1056,7 +970,6 @@ def test_tier4_scenario4_ar_visor_disconnect_and_recovery(mock_upstash: UpstashC
         }
         mock_upstash.command("ZADD", mailbox_key, seq, json.dumps(packet))
 
-    # Visor reconnects and queries mailbox
     all_packets = mock_upstash.command("ZRANGE", mailbox_key, 0, -1)
     assert len(all_packets) == 5
 
@@ -1081,5 +994,4 @@ def test_tier4_scenario5_horizon_bisection_and_outage_probability_validation():
     assert 0.0 < tmin < 90.0
     assert 0.0 <= analytical_outage <= 1.0
 
-    # Margin at tmin must be 0 dB within 1e-4 dB
     assert margin_db(model.down.side, tmin, 400.0, scn.frequency_mhz) == pytest.approx(0.0, abs=1e-4)

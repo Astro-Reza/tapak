@@ -3,7 +3,6 @@ import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
-/** shadcn/ui ToggleGroup, used as a segmented switch between sub-views. */
 function ToggleGroup({
   className,
   ...props
