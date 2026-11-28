@@ -5,6 +5,7 @@ import { parseSync } from "vite";
 
 import { boundaries } from "./rules/boundaries.mjs";
 import { createNoComments } from "./rules/no-comments.mjs";
+import { noSettingsEffect } from "./rules/no-settings-effect.mjs";
 import { createNoTimers } from "./rules/no-timers.mjs";
 
 const readAllowlist = (name) => JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), "utf8"));
@@ -19,7 +20,7 @@ export function lintSource(file, source, { timerAllowlist = TIMER_ALLOWLIST, com
     return parsed.errors.map((error) => ({ file, line: 1, rule: "parse", message: error.message }));
   }
   const lineOf = (offset) => source.slice(0, offset).split("\n").length;
-  const rules = [boundaries, createNoTimers(timerAllowlist), createNoComments(commentAllowlist)];
+  const rules = [boundaries, noSettingsEffect, createNoTimers(timerAllowlist), createNoComments(commentAllowlist)];
   const context = { file, source, program: parsed.program, comments: parsed.comments, lineOf };
   return rules.flatMap((rule) => rule.check(context).map((violation) => ({ file, rule: rule.name, ...violation })));
 }

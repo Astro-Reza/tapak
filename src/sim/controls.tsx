@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -33,12 +33,6 @@ export function PlanControls() {
   const win = data ? windowOptions(data.hourly, ev?.end?.t ?? 217) : null;
   const hours = win?.opts.map((o) => o.hour) ?? [];
   const i = hours.indexOf(settings.startLmst);
-
-  useEffect(() => {
-    if (settings.policyId !== "engine" || settings.scienceId !== "app-60kg") {
-      update({ policyId: "engine", scienceId: "app-60kg" });
-    }
-  }, [settings.policyId, settings.scienceId, update]);
 
   return (
     <div className={cn("flex flex-col gap-sm", busy && "opacity-60")} aria-busy={busy}>

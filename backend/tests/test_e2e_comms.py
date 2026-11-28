@@ -18,9 +18,8 @@ from __future__ import annotations
 import http.client
 import json
 import math
-import os
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import pytest
@@ -28,15 +27,10 @@ import pytest
 from marswalk_api import create_app
 from marswalk_api.cache import NullCache, UpstashCache
 from marswalk_api.comms import (
-    LinkModel,
-    Pass,
     elevations,
     find_passes,
-    fmt_clock,
-    fmt_num,
     link_model,
     link_payload,
-    lmst_h,
     passes_payload,
 )
 from marswalk_api.config import (
@@ -44,36 +38,29 @@ from marswalk_api.config import (
     DOWNLINK,
     MARS_MU_KM3_S2,
     MARS_RADIUS_KM,
-    SIDEREAL_DAY_S,
     SOL_S,
     UPLINK,
     LinkSide,
     Relay,
     Scenario,
-    Site,
 )
-from marswalk_api.layout import STAGES, budget_chart, y_of
+from marswalk_api.layout import budget_chart
 from marswalk_api.link import (
     ATMOS_FLOOR_DEG,
     GammaFit,
-    SideResult,
     atmos_loss_db,
     evaluate_side,
     fit_gamma,
     fspl_db,
     margin_db,
-    regularized_gamma_p,
     theta_min_deg,
 )
 from marswalk_api.orbit import (
     elevation_deg,
-    lat_lon_to_vec,
     period_s,
     relay_positions,
     slant_range_km,
 )
-
-
 
 
 class FakeHTTPResponse:
@@ -91,15 +78,15 @@ class FakeRedisStore:
     """Pure in-memory state engine simulating Redis commands used by UpstashCache."""
 
     def __init__(self):
-        self.kv: Dict[str, dict] = {}
+        self.kv: dict[str, dict] = {}
         self.seq: int = 0
-        self.sorted_sets: Dict[str, List[Tuple[float, str]]] = {}
-        self.published: List[Tuple[str, str]] = []
+        self.sorted_sets: dict[str, list[tuple[float, str]]] = {}
+        self.published: list[tuple[str, str]] = []
         self.fail_attempts: int = 0
-        self.fail_status: Optional[int] = None
-        self.recorded_requests: List[dict] = []
+        self.fail_status: int | None = None
+        self.recorded_requests: list[dict] = []
 
-    def execute(self, cmd_args: List[str]) -> Any:
+    def execute(self, cmd_args: list[str]) -> Any:
         if not cmd_args:
             return None
         cmd = cmd_args[0].upper()
@@ -154,15 +141,15 @@ MAX_UPSTASH_PAYLOAD_BYTES = 1024 * 1024
 class FakeHTTPConnection:
     """Mock http.client connection that routes requests to FakeRedisStore."""
 
-    def __init__(self, host: str, port: Optional[int] = None, timeout: float = 3.0, store: Optional[FakeRedisStore] = None):
+    def __init__(self, host: str, port: int | None = None, timeout: float = 3.0, store: FakeRedisStore | None = None):
         self.host = host
         self.port = port
         self.timeout = timeout
         self.store = store or FakeRedisStore()
-        self._last_resp: Optional[FakeHTTPResponse] = None
+        self._last_resp: FakeHTTPResponse | None = None
         self.closed = False
 
-    def request(self, method: str, url: str, body: Optional[str] = None, headers: Optional[dict] = None):
+    def request(self, method: str, url: str, body: str | None = None, headers: dict | None = None):
         self.store.recorded_requests.append({"method": method, "url": url, "body": body, "headers": headers})
         if self.store.fail_attempts > 0:
             self.store.fail_attempts -= 1
@@ -196,7 +183,7 @@ def fake_redis_store() -> FakeRedisStore:
 @pytest.fixture
 def mock_upstash(fake_redis_store: FakeRedisStore, monkeypatch) -> UpstashCache:
     """Yields an UpstashCache hooked up to an offline in-memory FakeRedisStore."""
-    def fake_conn_factory(host: str, port: Optional[int] = None, timeout: float = 3.0):
+    def fake_conn_factory(host: str, port: int | None = None, timeout: float = 3.0):
         return FakeHTTPConnection(host, port=port, timeout=timeout, store=fake_redis_store)
 
     monkeypatch.setattr(http.client, "HTTPSConnection", fake_conn_factory)
@@ -910,8 +897,6 @@ def test_tier4_scenario1_eva_comms_window_and_pass_handover():
     assert len(passes) >= 1
 
     for p in passes:
-        aos_h = lmst_h(p.start_s, scn)
-        los_h = lmst_h(p.end_s, scn)
         assert p.minutes > 0.0
 
         loss_peak = atmos_loss_db(p.max_el, scn.downlink.atmos_zenith_db)

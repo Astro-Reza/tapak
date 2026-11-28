@@ -133,6 +133,6 @@ def budget_chart(res: SideResult) -> dict:
     }
 
 
-def layout_waterfall(res: SideResult, side: LinkSide | None = None) -> dict:
+def layout_waterfall(res: SideResult) -> dict:
     """Waterfall chart layout coordinate generator."""
     return budget_chart(res)

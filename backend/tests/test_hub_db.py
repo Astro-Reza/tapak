@@ -7,18 +7,17 @@ Run with:
 
 from __future__ import annotations
 
-import sqlite3
 import pytest
 
 from marswalk_api.hub_db import (
-    init_db,
-    get_presets,
-    get_preset_by_id,
     get_checklist_with_blocks,
-    set_item_done,
-    reset_checklist_state,
     get_hold_criteria,
     get_hub_summary,
+    get_preset_by_id,
+    get_presets,
+    init_db,
+    reset_checklist_state,
+    set_item_done,
 )
 
 

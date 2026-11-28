@@ -81,7 +81,7 @@ class Scenario:
     window_h: float = 6.0
     pass_list_len: int = 5
 
-    def with_overrides(self, **kw) -> "Scenario":
+    def with_overrides(self, **kw) -> Scenario:
         site_kw = {k: kw.pop(k) for k in ("lat_deg", "lon_deg") if k in kw}
         if "relays" in kw:
             relays = kw.pop("relays")

@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ProfileSample } from "@/engine";
-import type { CameraPose } from "./fov/camera-rig";
+import type { CameraPose } from "@/features/fov/camera-rig";
 import { TERRAIN_GLB } from "./load";
 
 export const FOV_H = 70;
