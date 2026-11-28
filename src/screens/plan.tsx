@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { loadHires, loadOrbitalLayers, ORTHO, type Hires, type OrbitalLayers } from "@/sim/load";
 import { MissionGate, PlanControls } from "@/sim/controls";
+import { RiskPanel } from "@/features/route-risk/risk-panel";
 import { useMission } from "@/sim/mission";
 import { arPackageFileName, buildArPackage } from "@/sim/ar-package";
 import {
@@ -717,6 +718,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                 </Button>
                 {!view.ok ? <p role="alert" className="t-body-s text-danger">{view.error}</p> : null}
                 <PlanControls />
+                <RiskPanel />
                 <StatList className="rounded-sm bg-panel px-md py-sm">
                   {PLAN.summary.map((row) => (
                     <StatRow key={row.label} {...row} />

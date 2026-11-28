@@ -14,7 +14,7 @@ export function blend(t) {
 }
 
 const ctxFor = (s, slopeDeg) => ({ bodyKg: s.bodyKg, loadKg: s.suitKg, speedMs: speedAt(slopeDeg, s) / 60,
-  gravityRatio: MARS_GRAVITY_RATIO, kSuit: s.kSuit ?? 1 });
+  gravityRatio: MARS_GRAVITY_RATIO * (s.gScale ?? 1), kSuit: s.kSuit ?? 1 });
 
 function terms(g, i, j, run, s, model, eta, fatigue = 0, rw = RISK_WEIGHTS, sur = null) {
   const slope = Math.max(g.slope[i], g.slope[j]), rough = Math.max(g.rough?.[i] ?? 0, g.rough?.[j] ?? 0);

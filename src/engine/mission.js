@@ -2,6 +2,7 @@ import { returnField } from './models/returnfield.js';
 import { makeCost, PRESETS, blend } from './models/cost.js';
 import { evaluatePlan } from './models/evaluate.js';
 import { POLICY_PROFILES, suitFor } from './profiles.js';
+import { riskContext, withRisk } from './models/uncertainty.ts';
 
 export const MODES = ['efficient', 'balanced', 'safest'];
 
@@ -15,9 +16,11 @@ export function planMission(data, opts = {}) {
   const field = returnField(data.grid, data.stops[0].xz, s, model);
   const judge = makeCost(data.grid, { weights: PRESETS.balanced, model: modelKey, s });
   const ctx = { grid: data.grid, stops: data.stops, env, field, judge, model, s };
+  const uq = riskContext({ s, env, field, model, policyId, opts });
   const modes = {};
-  for (const m of MODES) modes[m] = withVerdict(evaluatePlan(PRESETS[m], ctx), data, s, policyId);
-  return { s, env, field, modes, policy: POLICY_PROFILES[policyId ?? 'engine'], planSlider: (t) => withVerdict(evaluatePlan(blend(t), ctx), data, s, policyId) };
+  for (const m of MODES) modes[m] = withRisk(withVerdict(evaluatePlan(PRESETS[m], ctx), data, s, policyId), uq);
+  return { s, env, field, modes, seed: uq.seed, policy: POLICY_PROFILES[policyId ?? 'engine'],
+    planSlider: (t) => withRisk(withVerdict(evaluatePlan(blend(t), ctx), data, s, policyId), uq) };
 }
 
 export function verdictOf(reasons, cautions) {
