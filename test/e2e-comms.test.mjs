@@ -1,22 +1,3 @@
-/**
- * Node.js Comprehensive End-to-End Test Suite:
- * Marswalk Comms & FOV Pass Simulation, AR Upstash Redis Streaming, and Link Budget Engine
- *
- * Requirements Covered:
- * - R1: Mars Relay Satellite (MRS) Pass Simulation & Client Orbit Math
- * - R2: AR Device Integration via Upstash Redis REST Mailbox Relay
- * - R3: Elevation-Based Link-Budget Calculation & Atmospheric Loss Negative Delta Bug Fix
- *
- * Test Tier Architecture (per TEST_INFRA.md):
- * - Tier 1: Feature Coverage (Isolated Happy Path, >=5 per feature)
- * - Tier 2: Boundary Value Analysis & Corner Cases (>=5 per feature)
- * - Tier 3: Cross-Feature Combinatorial Interactions (Pairwise & Multiway)
- * - Tier 4: Real-World Mission Application Scenarios (EVA handovers, dust storms, AR recovery)
- *
- * Canonical Execution:
- *   node test/e2e-comms.test.mjs
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -82,14 +63,6 @@ export {
   buildWaterfallStages,
 };
 
-/* =========================================================================
-   2. IN-MEMORY UPSTASH REDIS REST HARNESS
-   ========================================================================= */
-
-/**
- * Creates an in-memory fake Upstash Redis REST pipeline client.
- * Accurately implements INCR, SET, GET, ZADD, ZRANGE BYSCORE, ZREMRANGEBYRANK, EXPIRE, PUBLISH.
- */
 export function createFakeUpstash({ token = 'mock-upstash-token' } = {}) {
   const kv = new Map();
   const zsets = new Map();
@@ -197,15 +170,8 @@ export function createFakeUpstash({ token = 'mock-upstash-token' } = {}) {
   };
 }
 
-/* =========================================================================
-   3. TEST SUITE IMPLEMENTATION ACROSS ALL 4 TIERS
-   ========================================================================= */
-
 describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
 
-  /* -----------------------------------------------------------------------
-     TIER 1: FEATURE COVERAGE (Isolated Happy Path)
-     ----------------------------------------------------------------------- */
   describe('Tier 1: Feature Coverage (Isolated Happy Path)', () => {
 
     describe('F1: Mars Relay Satellite (MRS) Pass Simulation & Client Orbit Math', () => {
@@ -265,7 +231,7 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         const totalContactMin = passes.reduce((sum, p) => sum + p.durationMin, 0);
         const meanContactMin = totalContactMin / passesPerSol;
         const evaStartS = 0;
-        const evaEndS = 4 * 3600; // 4-hour EVA
+        const evaEndS = 4 * 3600;
         const evaPasses = passes.filter((p) => p.startS < evaEndS && p.endS > evaStartS);
         const evaContactS = evaPasses.reduce((sum, p) => {
           const overlapStart = Math.max(p.startS, evaStartS);
@@ -295,16 +261,13 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       });
 
       it('T1.6: orbital period calculation for circular orbits around Mars matches Keplerian third law (T = 2pi * sqrt(a^3 / mu))', () => {
-        // Altitude 400 km: a = 3789.5 km
         const T400 = orbitalPeriodS(400);
         assert.ok(Math.abs(T400 - 7082.5) < 1.0, `Period at 400 km should be ~7082.5s (~118 min), got ${T400}`);
 
-        // Altitude 800 km: a = 4189.5 km
         const T800 = orbitalPeriodS(800);
         assert.ok(T800 > T400, 'Period must increase with orbital radius');
         assert.ok(Math.abs(T800 - 8233.0) < 1.0, `Period at 800 km should be ~8233.0s, got ${T800}`);
 
-        // Areostationary altitude (orbital period == sidereal day 88642.663 s)
         const aSync = Math.cbrt(MARS_MU_KM3_S2 * Math.pow(SIDEREAL_DAY_S / (2 * Math.PI), 2));
         const hSync = aSync - MARS_RADIUS_KM;
         const TSync = orbitalPeriodS(hSync);
@@ -397,7 +360,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
           env: () => ({ url: 'https://fake.upstash.io', token: 'test-token' }),
         });
 
-        // Client has +15 minutes clock skew
         const skewedClientClock = serverClock + 15 * 60 * 1000;
         const postRes = await handler(
           new Request('https://marswalk.app/link', {
@@ -413,7 +375,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         );
         assert.equal(postRes.status, 204);
 
-        // Advance server clock by 2500 ms
         serverClock += 2500;
         const getRes = await handler(new Request('https://marswalk.app/link?after=0'));
         assert.equal(getRes.status, 200);
@@ -443,11 +404,10 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
     describe('F3: Elevation-Based Link Budget & Atmospheric Loss Bug Fix', () => {
       it('T3.1: Free Space Path Loss (FSPL) correctly computes distance attenuation per ITU-R P.525', () => {
         const loss400 = fsplDb(400.0, 401.6);
-        // 20*log10(400) + 20*log10(401.6) + 32.44 = 52.041 + 52.076 + 32.44 = 136.557 dB
         assert.ok(Math.abs(loss400 - 136.56) < 0.05, `FSPL at 400km UHF should be ~136.56 dB, got ${loss400}`);
 
         const loss1000 = fsplDb(1000.0, 401.6);
-        const expectedDiff = 20 * Math.log10(1000 / 400); // ~7.96 dB
+        const expectedDiff = 20 * Math.log10(1000 / 400);
         assert.ok(Math.abs(loss1000 - loss400 - expectedDiff) < 0.01, 'FSPL must scale with 20*log10(d)');
       });
 
@@ -526,15 +486,11 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
     });
   });
 
-  /* -----------------------------------------------------------------------
-     TIER 2: BOUNDARY VALUE ANALYSIS & CORNER CASES
-     ----------------------------------------------------------------------- */
   describe('Tier 2: Boundary Value Analysis & Corner Cases', () => {
 
     describe('F1 Boundaries: Orbital Geometry & Edge Configurations', () => {
       it('T2.B1: horizon grazing elevation (theta -> 0) evaluates without numerical divergence or negative slant range', () => {
         const d0 = slantRangeKm(0.0, 400.0);
-        // Analytical: sqrt(3789.5^2 - 3389.5^2) = sqrt(14360310.25 - 11488710.25) = sqrt(2871600) = 1694.58 km
         assert.ok(d0 > 1690.0 && d0 < 1700.0, `Horizon slant range should be ~1694.6 km, got ${d0}`);
         assert.ok(Number.isFinite(d0), 'Horizon slant range must be finite');
 
@@ -568,12 +524,10 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         const polarRelay = { id: 'polar', name: 'Polar-1', altitudeKm: 400, inclinationDeg: 90, raanDeg: 0, argLatDeg: 0 };
         const equatorialRelay = { id: 'eq', name: 'Eq-1', altitudeKm: 400, inclinationDeg: 0, raanDeg: 0, argLatDeg: 0 };
 
-        // At t = T/4, polar satellite reaches North Pole (lat = 90 deg)
         const T = orbitalPeriodS(400);
         const posPolarNorth = propagateRelayPosition(polarRelay, T / 4);
         assert.ok(Math.abs(posPolarNorth[1] - (MARS_RADIUS_KM + 400) / MARS_RADIUS_KM) < 1e-4, 'Polar satellite must reach North Pole');
 
-        // Equatorial satellite remains at latitude 0 (Y == 0 in Mars-fixed frame)
         for (const t of [0, T / 4, T / 2, T]) {
           const posEq = propagateRelayPosition(equatorialRelay, t);
           assert.ok(Math.abs(posEq[1]) < 1e-6, 'Equatorial satellite must have zero Y coordinate');
@@ -584,14 +538,12 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         const t0 = 0;
         const t1 = 3600;
         const passes = simulateConstellationPasses(DEFAULT_SITE, DEFAULT_RELAYS, t0, t1, 10.0, 0.0);
-        // Passes strictly inside [t0, t1]
         const completePasses = passes.filter((p) => p.startS > t0 && p.endS < t1);
         const clippedPasses = passes.filter((p) => p.startS === t0 || p.endS === t1);
 
         for (const p of clippedPasses) {
           assert.ok(p.startS === t0 || p.endS === t1, 'Clipped pass must touch boundary');
         }
-        // Filtering clipped passes ensures statistical moments represent true maximum elevations
         const fit = fitGammaDistribution(completePasses.map((p) => p.maxElDeg));
         assert.ok(fit.mean > 0, 'Cleaned statistical mean must be positive');
       });
@@ -623,14 +575,12 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
           env: () => ({ url: 'https://fake.upstash.io', token: 'mock-upstash-token' }),
         });
 
-        // Oversized payload: 1 MB + 10 bytes
         const oversizedText = 'X'.repeat(MAX_BYTES + 10);
         const resOver = await handler(new Request('https://marswalk.app/link', { method: 'POST', body: oversizedText }));
         assert.equal(resOver.status, 413);
         const bodyOver = await resOver.json();
         assert.equal(bodyOver.error, 'message too large');
 
-        // Valid sized payload just under 1 MB
         const validPayload = {
           type: 'plan',
           payload: { route: 'X'.repeat(50000) },
@@ -666,11 +616,9 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
           env: () => ({ url: 'https://fake.upstash.io', token: 'mock-upstash-token' }),
         });
 
-        // Non-JSON body
         const resNotJson = await handler(new Request('https://marswalk.app/link', { method: 'POST', body: '{bad-json' }));
         assert.equal(resNotJson.status, 400);
 
-        // Unknown message type
         const resBadType = await handler(
           new Request('https://marswalk.app/link', {
             method: 'POST',
@@ -752,7 +700,7 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       });
 
       it('T2.B16: infeasible link budget (zenith margin < 0) returns theta_min = 90 deg and outage probability P_out = 1.0', () => {
-        const infeasibleSide = { ...UPLINK_CONFIG, ptDbw: -60.0 }; // Extreme attenuation / low power
+        const infeasibleSide = { ...UPLINK_CONFIG, ptDbw: -60.0 };
         const thetaMin = solveThetaMinDeg(infeasibleSide, 400.0, 401.6, 0.3);
         assert.equal(thetaMin, 90.0, 'Infeasible link must clamp to 90 deg minimum elevation');
 
@@ -762,7 +710,7 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       });
 
       it('T2.B17: always-closed link budget (horizon margin >= 0) returns theta_min = 0 deg and outage probability P_out = 0.0', () => {
-        const alwaysClosedSide = { ...DOWNLINK_CONFIG, ptDbw: +50.0 }; // High power link
+        const alwaysClosedSide = { ...DOWNLINK_CONFIG, ptDbw: +50.0 };
         const thetaMin = solveThetaMinDeg(alwaysClosedSide, 400.0, 401.6, 0.3);
         assert.equal(thetaMin, 0.0, 'Always-closed link must yield 0 deg minimum elevation');
 
@@ -773,9 +721,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
     });
   });
 
-  /* -----------------------------------------------------------------------
-     TIER 3: CROSS-FEATURE COMBINATIONS (Pairwise & Multiway Interactions)
-     ----------------------------------------------------------------------- */
   describe('Tier 3: Cross-Feature Combinations', () => {
     it('T3.X1 (F1 x F3): configured 6-satellite constellation pass simulation feeds dynamic elevation angles into link budget, verifying negative atmospheric delta across every active pass track', () => {
       const relays6 = [
@@ -881,21 +826,17 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
     });
 
     it('T3.X4 (F1 x F2 x F3): End-to-End Pipeline: dynamic relay configuration -> pass simulation -> atmospheric link budget -> Redis stream -> AR client delivery', async () => {
-      // Step 1: User adds MRS-L5
       const customRelay = { id: 'l5', name: 'MRS-L5', altitudeKm: 400, inclinationDeg: 55, raanDeg: 80, argLatDeg: 12 };
       const constellation = [...DEFAULT_RELAYS, customRelay];
 
-      // Step 2: Backend simulates passes
       const passes = simulateConstellationPasses(DEFAULT_SITE, constellation, 0, 10000, 20.0, 0.0);
       assert.ok(passes.length > 0);
       const firstPass = passes[0];
 
-      // Step 3: Link budget with negative atmospheric delta
       const peakMargin = calculateLinkMarginDb(UPLINK_CONFIG, firstPass.maxElDeg, 400, 401.6, 0.3);
       const deltaAtmos = deltaAtmosphericMarginDb(firstPass.maxElDeg, 0.3);
       assert.ok(deltaAtmos < 0, 'Atmospheric delta must be negative');
 
-      // Step 4: Publish to Upstash Redis
       const store = createFakeUpstash();
       const handler = createLinkHandler({
         fetchFn: store.fetchFn,
@@ -925,7 +866,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       );
       assert.equal(postRes.status, 204);
 
-      // Step 5: AR Client Polling & Validation
       const pollRes = await handler(new Request('https://marswalk.app/link?after=0'));
       const pollData = await pollRes.json();
       assert.equal(pollData.messages.length, 1);
@@ -936,60 +876,47 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
     });
   });
 
-  /* -----------------------------------------------------------------------
-     TIER 4: REAL-WORLD APPLICATION SCENARIOS
-     ----------------------------------------------------------------------- */
   describe('Tier 4: Real-World Mission Application Scenarios', () => {
 
     it('Scenario 1: Full EVA Sol Comms Window & Pass Handover', () => {
-      // Astronaut conducts a 4-hour EVA from snapshot t = 0 to t = 14400s (4 hours)
       const evaPasses = simulateConstellationPasses(DEFAULT_SITE, DEFAULT_RELAYS, 0, 14400, 10.0, 0.0);
       assert.ok(evaPasses.length >= 2, `EVA should encompass multiple relay contacts, found ${evaPasses.length}`);
 
-      // Sequential handover validation: Pass 1 ends, subsequent Pass 2 starts
       const p1 = evaPasses[0];
       const p2 = evaPasses[1];
       assert.ok(p2.startS > p1.startS, 'Pass 2 must commence after Pass 1 AOS');
 
-      // Handover evaluation: Comms link transitions from p1.relay to p2.relay
       assert.ok(p1.relay.id !== undefined && p2.relay.id !== undefined);
 
-      // Verify that during p1 LOS, elevation dropped to horizon mask, causing margin degradation
       const p1LastPoint = p1.track[p1.track.length - 1];
       assert.ok(p1LastPoint.el < 5.0, 'At LOS, satellite is near horizon');
       assert.ok(p1LastPoint.uplinkMarginDb < 0, 'Near horizon, uplink margin drops below demodulation threshold');
     });
 
     it('Scenario 2: Global Martian Dust Storm Link Degradation & Margin Collapse', () => {
-      // Nominal Mars conditions: zenith atmospheric loss = 0.3 dB, dust loss = 0.3 dB
       const nominalSide = { ...UPLINK_CONFIG, dustDb: 0.3 };
       const nominalThetaMin = solveThetaMinDeg(nominalSide, 400.0, 401.6, 0.3);
 
-      // Dust storm conditions: heightened atmospheric opacity A_zenith = 3.5 dB, dust loss = 4.0 dB
       const dustStormSide = { ...UPLINK_CONFIG, dustDb: 4.0 };
       const stormThetaMin = solveThetaMinDeg(dustStormSide, 400.0, 401.6, 3.5);
 
-      // Verify margin collapse and theta_min surge
       assert.ok(
         stormThetaMin > nominalThetaMin + 15.0,
         `Dust storm must sharply increase minimum usable elevation (nominal: ${nominalThetaMin} deg, storm: ${stormThetaMin} deg)`
       );
 
-      // Outage probability surge
       const fit = fitGammaDistribution([15, 25, 35, 45, 55, 65]);
       const pOutNominal = fit.cdf(nominalThetaMin);
       const pOutStorm = fit.cdf(stormThetaMin);
 
       assert.ok(pOutStorm > pOutNominal * 2.0, `Dust storm must surge outage probability (nominal: ${pOutNominal}, storm: ${pOutStorm})`);
 
-      // At low elevation (e.g. 15 deg), link collapses into severe deficit
       const nominalMargin15 = calculateLinkMarginDb(nominalSide, 15.0, 400.0, 401.6, 0.3);
       const stormMargin15 = calculateLinkMarginDb(dustStormSide, 15.0, 400.0, 401.6, 3.5);
       assert.ok(stormMargin15 < nominalMargin15 - 10.0, 'Storm margin must experience >10 dB collapse');
     });
 
     it('Scenario 3: Custom Auxiliary Constellation Deployment & AR Streaming', async () => {
-      // Science team deploys 2 dedicated polar microsatellites
       const auxSatellites = [
         { id: 'x1', name: 'MRS-X1', altitudeKm: 400, inclinationDeg: 85, raanDeg: 45, argLatDeg: 10 },
         { id: 'x2', name: 'MRS-X2', altitudeKm: 400, inclinationDeg: 85, raanDeg: 225, argLatDeg: 190 },
@@ -1000,7 +927,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       const auxPasses = passes.filter((p) => p.relay.id.startsWith('x'));
       assert.ok(auxPasses.length > 0, 'Auxiliary constellation must record passes');
 
-      // Publish augmented pass schedule to Upstash Redis
       const store = createFakeUpstash();
       const handler = createLinkHandler({
         fetchFn: store.fetchFn,
@@ -1038,7 +964,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         env: () => ({ url: 'https://fake.upstash.io', token: 'mock-upstash-token' }),
       });
 
-      // Visor disconnects at cursor ID 0. Master pushes 5 consecutive telemetry packets during outage.
       for (let i = 1; i <= 5; i++) {
         serverClock += 1000;
         await handler(
@@ -1055,7 +980,6 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         );
       }
 
-      // Visor reconnects and queries from cursor after = 0
       const recoveryRes = await handler(new Request('https://marswalk.app/link?after=0'));
       assert.equal(recoveryRes.status, 200);
       const recoveryData = await recoveryRes.json();
@@ -1066,14 +990,12 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
         assert.equal(recoveryData.messages[i].m.payload.packetSeq, i + 1);
       }
 
-      // Subsequent poll with cursor = 5 yields no duplicates
       const afterRes = await handler(new Request('https://marswalk.app/link?after=5'));
       const afterData = await afterRes.json();
       assert.equal(afterData.messages.length, 0, 'No re-delivery of already processed cursor messages');
     });
 
     it('Scenario 5: Horizon Bisection & Outage Probability Empirical Validation', () => {
-      // Simulate passes over 5 Martian sols to build an empirical sample
       const passes = simulateConstellationPasses(DEFAULT_SITE, DEFAULT_RELAYS, 0, 5 * SOL_S, 30.0, 0.0);
       assert.ok(passes.length >= 20, `Need >= 20 passes for statistical fit, got ${passes.length}`);
 
@@ -1083,11 +1005,9 @@ describe('Marswalk E2E Comms, AR Upstash Redis & Link Budget Suite', () => {
       const thetaMin = solveThetaMinDeg(UPLINK_CONFIG, 400.0, 401.6, 0.3);
       const analyticalPout = fit.cdf(thetaMin);
 
-      // Empirical count of passes that failed to reach theta_min
       const failedPasses = passes.filter((p) => p.maxElDeg < thetaMin).length;
       const empiricalPout = failedPasses / passes.length;
 
-      // Analytical CDF and empirical sample proportion should agree within statistical tolerance
       const diff = Math.abs(analyticalPout - empiricalPout);
       assert.ok(
         diff < 0.20,

@@ -1,5 +1,3 @@
-// Checks api/ar-comms.js against a fake Upstash REST pipeline.
-// Exercises GET, POST, OPTIONS, validation, size limits, offline/unconfigured handling, and error states.
 import assert from 'node:assert/strict';
 import { createArCommsHandler } from './ar-comms.js';
 
@@ -65,14 +63,12 @@ const post = (body, url = 'https://marswalk.example/ar-comms') =>
     }),
   );
 
-// 1. OPTIONS CORS preflight check
 const optResp = await handle(new Request('https://marswalk.example/ar-comms', { method: 'OPTIONS' }));
 assert.equal(optResp.status, 204);
 assert.equal(optResp.headers.get('access-control-allow-origin'), '*');
 assert.ok(optResp.headers.get('access-control-allow-methods').includes('GET'));
 assert.ok(optResp.headers.get('access-control-allow-methods').includes('POST'));
 
-// 2. Unsupported HTTP methods return 405
 for (const method of ['DELETE', 'PUT', 'PATCH']) {
   const resp = await handle(new Request('https://marswalk.example/ar-comms', { method }));
   assert.equal(resp.status, 405);
@@ -80,7 +76,6 @@ for (const method of ['DELETE', 'PUT', 'PATCH']) {
   assert.equal(data.error, 'GET or POST');
 }
 
-// 3. Unconfigured Upstash Redis credentials
 const bare = createArCommsHandler({ fetchFn: store.fetchFn, now, env: () => ({}) });
 const bareGet = await bare(new Request('https://marswalk.example/ar-comms'));
 assert.equal(bareGet.status, 200);
@@ -90,27 +85,20 @@ const barePost = await bare(new Request('https://marswalk.example/ar-comms', { m
 assert.equal(barePost.status, 503);
 assert.equal((await barePost.json()).error, 'store not configured');
 
-// 4. GET before any telemetry is published
 const initialGet = await get();
 assert.equal(initialGet.configured, true);
 assert.equal(initialGet.data, null);
 assert.equal(initialGet.timestamp, clock);
 
-// 5. POST body validation
-// Empty body
 assert.equal((await post('')).status, 400);
 assert.equal((await post('   ')).status, 400);
-// Malformed JSON
 assert.equal((await post('{ not json')).status, 400);
-// Non-object body (array, primitive)
 assert.equal((await post('["not", "an", "object"]')).status, 400);
 assert.equal((await post('"a string"')).status, 400);
 assert.equal((await post('12345')).status, 400);
-// Oversized payload (> 1MB)
 const oversized = JSON.stringify({ big: 'x'.repeat(1024 * 1024 + 10) });
 assert.equal((await post(oversized)).status, 413);
 
-// 6. Valid POST and GET readback
 const sampleArPayload = {
   timestamp: 1731681600,
   constellation: 'MRS',
@@ -145,33 +133,27 @@ const postResp = await post(sampleArPayload);
 assert.equal(postResp.status, 200);
 assert.deepEqual(await postResp.json(), { status: 'ok', set: true });
 
-// Check Redis state
 const stored = store.kv.get('marswalk:ar:comms');
 assert.ok(stored);
-assert.equal(stored.ttl, 3600); // default TTL
+assert.equal(stored.ttl, 3600);
 assert.deepEqual(JSON.parse(stored.val), sampleArPayload);
-// Passes channel publish
 assert.equal(store.published.length, 1);
 assert.equal(store.published[0].channel, 'marswalk:comms:passes');
 
-// Readback via GET
 const readback = await get();
 assert.equal(readback.configured, true);
 assert.deepEqual(readback.data, sampleArPayload);
 assert.equal(readback.timestamp, clock);
 
-// 7. Custom TTL via query parameter
 await post(sampleArPayload, 'https://marswalk.example/ar-comms?ttl=7200');
 const stored7200 = store.kv.get('marswalk:ar:comms');
 assert.equal(stored7200.ttl, 7200);
 
-// 8. Custom TTL via body parameter
 const sampleWithTtl = { ...sampleArPayload, ttl: 1800 };
 await post(sampleWithTtl);
 const stored1800 = store.kv.get('marswalk:ar:comms');
 assert.equal(stored1800.ttl, 1800);
 
-// 9. Upstash Redis outage / failure returns 502
 store.setShouldFail(true);
 const failGet = await handle(new Request('https://marswalk.example/ar-comms'));
 assert.equal(failGet.status, 502);
