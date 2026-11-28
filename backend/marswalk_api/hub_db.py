@@ -63,7 +63,6 @@ def connect(db_path: Optional[Path] = None) -> Connection:
 
 
 def _cache_for(conn: Connection) -> NullCache:
-    # Only the shared Turso database is cached; local files are per-process.
     return get_cache() if isinstance(conn, TursoConnection) else NullCache()
 
 
@@ -107,7 +106,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
     """INSERT statements for the seed JSON (presets, checklists, state, holds)."""
     out: List[Statement] = []
 
-    # 1. Mission Presets & Tags
     for p in data.get("mission_presets", []):
         out.append((
             """
@@ -128,7 +126,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
                 (p["id"], tag),
             ))
 
-    # 2. Checklists, Blocks, Items, and Codes
     for cl in data.get("checklists", []):
         out.append((
             "INSERT OR REPLACE INTO checklists (id, title, phase, is_builtin, description) "
@@ -156,7 +153,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
                             (item["id"], code),
                         ))
 
-    # 3. Mission Checklist States
     for state in data.get("mission_checklist_states", []):
         out.append((
             """
@@ -168,7 +164,6 @@ def seed_statements(data: Dict[str, Any]) -> List[Statement]:
              state.get("completed_by"), state.get("notes")),
         ))
 
-    # 4. Hold Criteria & Codes
     for hc in data.get("hold_criteria", []):
         out.append((
             "INSERT OR REPLACE INTO hold_criteria (id, title, limit_expr, status, source) VALUES (?, ?, ?, ?, ?)",
@@ -196,9 +191,6 @@ def seed_db(conn: Connection, seed_file: Optional[Path] = None) -> None:
     _cache_for(conn).invalidate()
 
 
-# -----------------------------------------------------------------------------
-# Catalogue loaders (static data; cached when backed by Turso)
-# -----------------------------------------------------------------------------
 
 def _load_presets(conn: Connection) -> List[Dict[str, Any]]:
     rows, tag_rows = _query_many(conn, [
@@ -328,9 +320,6 @@ def _with_state(checklist: Dict[str, Any], done: set) -> Dict[str, Any]:
     }
 
 
-# -----------------------------------------------------------------------------
-# Query Helpers
-# -----------------------------------------------------------------------------
 
 def get_presets(
     conn: Connection,

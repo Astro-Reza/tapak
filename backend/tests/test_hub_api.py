@@ -44,7 +44,7 @@ def test_checklist_nested_with_state(client):
 def test_toggle_flips_and_sets(client):
     url = "/hub/checklists/EVA-07/items/pre-1.1/toggle"
     first = client.post(url).get_json()
-    assert first["isDone"] is False  # seeded as done
+    assert first["isDone"] is False
     assert client.post(url).get_json()["isDone"] is True
     assert client.post(url, json={"isDone": False}).get_json()["isDone"] is False
     assert client.post(url, json={"isDone": "yes"}).status_code == 400

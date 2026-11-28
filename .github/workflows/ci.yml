@@ -24,6 +24,10 @@ jobs:
         run: npm run typecheck
       - name: JavaScript type ratchet
         run: npm run check:js-types
+      - name: Markdown allowlist
+        run: npm run check:markdown
+      - name: Python comments
+        run: npm run check:py-comments
       - name: Lint
         run: npm run lint
       - name: Agent instruction files
