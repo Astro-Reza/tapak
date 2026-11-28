@@ -17,7 +17,7 @@ import { HubScreen } from "@/screens/hub";
 import { LandingScreen } from "@/screens/landing";
 import { PlanScreen } from "@/screens/plan";
 
-const FovLazy = lazy(() => import("@/screens/fov").then((m) => ({ default: m.FovScreen })));
+const FovLazy = lazy(() => import("@/features/fov/screen").then((m) => ({ default: m.FovScreen })));
 function FovScreen() {
   return (
     <Suspense fallback={<p role="status" className="p-xl t-body-m text-fg-secondary">Loading 3D view…</p>}>

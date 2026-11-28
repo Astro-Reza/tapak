@@ -55,15 +55,15 @@ held, nothing is written to the plan or to consumables, and the screen says so i
 
 | Layer | File | Knows about |
 | --- | --- | --- |
-| 1 World / terrain | `src/sim/fov/world.ts` | engine frame (x east, y up, z south), DTM height, bounds |
-| 2 Astronaut route position | `src/sim/fov/route-walker.ts` | engine profile + clock → sample, walking heading, pace |
-| 2b Free explore | `src/sim/fov/explore.ts` | move intent → position on the terrain |
-| 3 Camera pose | `src/sim/fov/camera-rig.ts` `composeCamera` | body + head look → `CameraPose` |
-| 4 Camera effects | `src/sim/fov/camera-rig.ts` `stepBob` | head bob (presentation only) |
-| 5 Input | `src/sim/fov/input.ts` | drag, pointer lock, keys, pad |
+| 1 World / terrain | `src/features/fov/world.ts` | engine frame (x east, y up, z south), DTM height, bounds |
+| 2 Astronaut route position | `src/features/fov/route-walker.ts` | engine profile + clock → sample, walking heading, pace |
+| 2b Free explore | `src/features/fov/explore.ts` | move intent → position on the terrain |
+| 3 Camera pose | `src/features/fov/camera-rig.ts` `composeCamera` | body + head look → `CameraPose` |
+| 4 Camera effects | `src/features/fov/camera-rig.ts` `stepBob` | head bob (presentation only) |
+| 5 Input | `src/features/fov/input.ts` | drag, pointer lock, keys, pad |
 | 6 Mission telemetry | engine `sampleAt` / `status`, `src/sim/view.ts` `nextArrival` | the plan and the clock only |
 | Renderer | `src/sim/terrain-view.tsx` | a `CameraPose`; nothing else |
-| AR seam | `src/sim/fov/pose-source.ts` | `CameraPoseSource`, `WorldCalibration`, `progressCounts()` |
+| AR seam | `src/features/fov/pose-source.ts` | `CameraPoseSource`, `WorldCalibration`, `progressCounts()` |
 
 Walking heading (body) and camera yaw (head) are separate: camera yaw = walking heading + look yaw. Looking
 backward or sideways never changes route progress or the walking direction. Head bob moves the eye by at most

@@ -11,7 +11,7 @@ TAPAK (repo `marswalk`): Mars EVA route planner. Vite, React 19, TypeScript 7 st
 ## Layout
 
 - `src/engine/` is the framework-free science engine. It imports only `node:` builtins and itself. Everything else reaches it through `src/engine/index.js` (`@/engine`). Lint enforces both directions.
-- `src/screens/`, `src/components/`, `src/sim/`, `src/tour/`, `src/lib/`, `src/data/` are the UI.
+- `src/screens/`, `src/features/<name>/` (one folder per feature: screen, logic and tests together), `src/components/`, `src/sim/`, `src/tour/`, `src/lib/`, `src/data/` are the UI.
 - Tests are `*.test.mjs|js|ts` files anywhere under `src`, `api` or `test`; they are discovered automatically.
 
 ## Skills
