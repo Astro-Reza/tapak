@@ -45,6 +45,11 @@ export interface ProfileSample extends PathPoint {
   dose: number;
 }
 export interface Leg { from: string; to: string; startIdx: number }
+export interface CostWeights { alpha: number; beta: number; delta: number }
+export function blend(t: number): CostWeights;
+export function findPath(g: Grid, a: [number, number], b: [number, number], s?: Suit, edge?: unknown): PathPoint[];
+export function profile(path: PathPoint[], s?: Suit, env?: Env | null, model?: unknown): ProfileSample[];
+export function oxygen(powerW: number, timeS: number): { vo2Lpm: number; o2L: number; o2g: number; co2L: number; heatW: number };
 export interface Plan { path: PathPoint[]; legs: Leg[]; error?: string }
 export interface WalkBack { ok: boolean; minMarginL: number; worstIdx: number }
 export interface PlanRow {

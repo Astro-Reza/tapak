@@ -3,6 +3,7 @@ export { findPath, planLoop, toCell, cellXZ } from './route.js';
 export { returnField, walkBackCheck, ringCells, reserveL } from './models/returnfield.js';
 export { makeCost, PRESETS, blend } from './models/cost.js';
 export { MODEL_NAMES, DEFAULT_MODEL } from './models/energy.js';
+export { oxygen } from './models/oxygen.js';
 export { evaluatePlan, goNoGo, windowOptions, legBreakdown, DAYLIGHT, COLD_GROUND_K } from './models/evaluate.js';
 export { simulatePlayback, calibrateKSuit, SIM } from './debrief.js';
 export { createLink, DEFAULT_DELAY_S, TYPES as LINK_TYPES } from './sync/channel.js';
