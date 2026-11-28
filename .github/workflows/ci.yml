@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - name: TypeScript
         run: npm run typecheck
+      - name: Lint
+        run: npm run lint
       - name: Agent instruction files
         run: npm run check:agents
       - name: Engine + integration tests

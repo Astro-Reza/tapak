@@ -2,7 +2,7 @@
 // client through it. The fake implements only the 5 Redis commands the function uses; real Upstash is not called.
 import assert from 'node:assert/strict';
 import { createLinkHandler } from './link.js';
-import { createLink } from '../src/engine/sync/channel.js';
+import { createLink } from '../src/engine/index.js';
 
 function fakeUpstash(token) {
   const kv = new Map(), zsets = new Map(), calls = [];

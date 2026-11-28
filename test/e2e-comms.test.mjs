@@ -50,8 +50,7 @@ import {
   buildWaterfallStages,
 } from '../src/lib/orbit.ts';
 import { createLinkHandler } from '../api/link.js';
-import { parseLinkMessage, MAX_BYTES, KEEP_MS, KEEP_N } from '../src/engine/sync/relay.js';
-import { TYPES, createLink } from '../src/engine/sync/channel.js';
+import { parseLinkMessage, MAX_BYTES, KEEP_MS, KEEP_N, LINK_TYPES as TYPES, createLink } from '../src/engine/index.js';
 
 export {
   MARS_RADIUS_KM,
