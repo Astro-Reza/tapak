@@ -12,7 +12,7 @@ export interface Grid {
 }
 
 export interface Photo { id: string; sol: number; bearing: number; elev: number; url: string; full: string; credit: string }
-export interface Stop { id: string; xz: [number, number]; elev: number; lat: number; lon: number; sols: number[]; photos?: Photo[] }
+export interface Stop { id: string; xz: [number, number]; elev: number; lat: number; lon: number; sols: number[]; photos?: Photo[]; dwellMin?: number }
 
 export interface WeatherStat { median: number; min?: number; max?: number }
 export interface WeatherHour {

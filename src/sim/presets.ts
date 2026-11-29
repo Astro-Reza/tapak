@@ -12,7 +12,8 @@ function parseStop(v: unknown): PresetStop | null {
   const xz = s.xz;
   if (!isStr(s.id) || !Array.isArray(xz) || xz.length !== 2 || !isNum(xz[0]) || !isNum(xz[1])) return null;
   if (!isNum(s.elev) || !isNum(s.lat) || !isNum(s.lon)) return null;
-  return { id: s.id, xz: [xz[0], xz[1]], elev: s.elev, lat: s.lat, lon: s.lon };
+  if (s.dwellMin !== undefined && !isNum(s.dwellMin)) return null;
+  return { id: s.id, xz: [xz[0], xz[1]], elev: s.elev, lat: s.lat, lon: s.lon, ...(isNum(s.dwellMin) ? { dwellMin: s.dwellMin } : {}) };
 }
 
 function parsePreset(v: unknown): MissionPreset | null {

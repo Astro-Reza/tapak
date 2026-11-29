@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { HazardAlert } from "@/components/marswalk/alerts";
+import { useToast } from "@/components/marswalk/toaster";
 import { LogLine, MetricTile, ScreenHeading, StatList, StatRow, type LogLevel } from "@/components/marswalk/primitives";
 import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
@@ -72,7 +73,13 @@ function EvaMapLoaded() {
   const heartRate = useSimulatedHeartRate(92);
   const live = useSimulatedLog();
   const group = motionMs("stagger-group");
-  const { data, result, ev, evaT, setEvaT, playing, setPlaying } = useMission();
+  const { data, result, ev, evaT, setEvaT, playing, setPlaying, busy, replanFromHere } = useMission();
+  const toast = useToast();
+  const replan = (kind: "return" | "skip") => {
+    const r = replanFromHere(kind);
+    if ("error" in r) return toast(r.error);
+    toast(r.note, kind === "return" ? { safety: true } : undefined);
+  };
   const plan = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
   const view = useMemo(() => evaView(data!, result!, ev!, evaT, ROUTE_BOX, plan.proj), [data, result, ev, evaT, plan]);
   const hazard = plan.hazard;
@@ -99,6 +106,14 @@ function EvaMapLoaded() {
           </Button>
           <Button variant="secondary" aria-label="Forward 10 minutes" onClick={() => setEvaT(Math.min(end.t, evaT + 10))}>
             +10
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-sm" role="group" aria-label="Replan from here">
+          <Button variant="secondary" className="text-danger" disabled={busy} onClick={() => replan("return")}>
+            Return now
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => replan("skip")}>
+            Skip next stop
           </Button>
         </div>
         {view.st.level !== "nominal" ? (

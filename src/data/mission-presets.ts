@@ -1,6 +1,6 @@
 import type { Mode, PolicyId, ScienceId } from "@/engine";
 
-export type PresetStop = { id: string; xz: [number, number]; elev: number; lat: number; lon: number };
+export type PresetStop = { id: string; xz: [number, number]; elev: number; lat: number; lon: number; dwellMin?: number };
 
 export type MissionPreset = {
   id: string;

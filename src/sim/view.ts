@@ -433,7 +433,7 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
   arrivals.forEach((pi, k) => {
     const p = prof[pi], arrive = p.t - (p.dwell ?? 0);
     if (k > 0 && arrive <= T) log.push({ time: clock(arrive), level: "info", message: `Arrived ${k === arrivals.length - 1 ? "home" : `WP${k + 1}`} · ${(p.dist / 1000).toFixed(2)} km` });
-    if (p.dwell && p.t <= T) log.push({ time: clock(p.t), level: "info", message: `Left WP${k + 1} after ${p.dwell} min science stop` });
+    if (p.dwell && p.t <= T) log.push({ time: clock(p.t), level: "info", message: `Left WP${k + 1} after ${Math.round(p.dwell)} min science stop` });
   });
   if (aheadMax > s.cautionSlopeDeg) log.push({ time: clock(T), level: "warn", message: `Slope ${aheadMax.toFixed(0)}° ahead, caution ${s.cautionSlopeDeg}°, limit ${s.maxSlopeDeg}°` });
   if (st.level !== "nominal") log.push({ time: clock(T), level: st.level === "return" ? "alert" : "warn", message: st.level === "return" ? "Start return now" : "Reserve below plan margin" });

@@ -21,6 +21,8 @@ import { nextPresetId, parsePresets, PRESETS_KEY } from "./presets";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
 import { nextStopId } from "./stop-id";
+import { replanFrom, type ReplanKind } from "./replan";
+import { siteGeo } from "./context";
 
 export type Settings = {
   scienceId: ScienceId;
@@ -52,6 +54,7 @@ type MissionState = {
   addStop: (x: number, z: number, lat: number, lon: number) => string | null;
   removeStop: (index: number) => string | null;
   moveStop: (index: number, by: -1 | 1) => string | null;
+  replanFromHere: (kind: ReplanKind) => { note: string } | { error: string };
   result: MissionResult | null;
   ev: Evaluation | null;
   evaT: number;
@@ -80,7 +83,7 @@ const PLAY_RATE = 4;
 function presetStops(preset: MissionPreset, base: Stop[]): Stop[] | null {
   const byId = new Map(base.map((s) => [s.id, s]));
   const picked = preset.stops
-    ? preset.stops.map((s) => byId.get(s.id) ?? { ...s, sols: [] })
+    ? preset.stops.map((s) => ({ ...(byId.get(s.id) ?? { ...s, sols: [] }), ...(s.dwellMin !== undefined ? { dwellMin: s.dwellMin } : {}) }))
     : preset.stopIds.flatMap((id) => byId.get(id) ?? []);
   return picked.length >= 2 ? picked : null;
 }
@@ -250,7 +253,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     if (!planned || !end) return null;
     const base = presets.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
     const list = planned.data.stops;
-    const custom = list.some((s) => !baseData?.stops.some((b) => b.id === s.id));
+    const custom = list.some((s) => s.dwellMin !== undefined || !baseData?.stops.some((b) => b.id === s.id));
     const preset: MissionPreset = {
       ...base,
       id: nextPresetId(presets),
@@ -265,7 +268,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       status: "Planned",
       tags: [...new Set([...base.tags.filter((t) => t !== "Primary"), "Custom"])],
     };
-    if (custom) preset.stops = list.map(({ id, xz, elev, lat, lon }) => ({ id, xz, elev, lat, lon }));
+    if (custom) preset.stops = list.map(({ id, xz, elev, lat, lon, dwellMin }) => ({ id, xz, elev, lat, lon, ...(dwellMin !== undefined ? { dwellMin } : {}) }));
     else delete preset.stops;
     setPresets((all) => [...all, preset]);
     setPresetId(preset.id);
@@ -318,6 +321,22 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     [stops, routeStops],
   );
 
+  const replanFromHere = useCallback(
+    (kind: ReplanKind): { note: string } | { error: string } => {
+      const ev = planned?.result.modes[settings.mode];
+      if (!planned || !ev) return { error: "No route to replan" };
+      const { toLonLat } = siteGeo(planned.data);
+      const r = replanFrom(planned.data.stops, ev, evaT, kind, (x, z) => {
+        const [lon, lat] = toLonLat(x, z);
+        return [lat, lon];
+      });
+      if ("error" in r) return r;
+      setStops(r.stops);
+      return { note: r.note };
+    },
+    [planned, settings.mode, evaT],
+  );
+
   const value = useMemo<MissionState>(
     () => ({
       data,
@@ -335,6 +354,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       addStop,
       removeStop,
       moveStop,
+      replanFromHere,
       result,
       ev,
       evaT: Math.min(evaT, endT || evaT),
@@ -343,7 +363,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setPlaying,
       link: { delayS, setDelay, log, sendPlan, relayOnline, suit },
     }),
-    [data, error, busy, settings, update, presetId, presets, applyPreset, savePreset, deletePreset, resetPresets, saveAsPreset, addStop, removeStop, moveStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
+    [data, error, busy, settings, update, presetId, presets, applyPreset, savePreset, deletePreset, resetPresets, saveAsPreset, addStop, removeStop, moveStop, replanFromHere, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
