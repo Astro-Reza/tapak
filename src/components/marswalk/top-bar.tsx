@@ -59,6 +59,7 @@ export function TopBar({
   clock,
   linkStatus = "safe",
   suit,
+  mission = MISSION,
   onNavigate,
   onHelp,
 }: {
@@ -66,6 +67,7 @@ export function TopBar({
   clock: string;
   linkStatus?: Status;
   suit?: string;
+  mission?: { id: string; site: string; sol: number };
   onNavigate: (route: Route) => void;
   onHelp?: () => void;
 }) {
@@ -79,7 +81,7 @@ export function TopBar({
             className="h-[22px] w-auto sm:h-[26px] xl:h-[32px]"
           />
           <p className="hidden t-data-telemetry text-[17.5px] text-fg-secondary min-[1366px]:block">
-            {MISSION.id} · {MISSION.site}
+            {mission.id} · {mission.site}
           </p>
         </div>
         <Tabs
@@ -91,7 +93,7 @@ export function TopBar({
         <div className="flex shrink-0 items-center gap-sm xl:gap-md">
           {suit ? <p role="status" className="hidden whitespace-nowrap t-data-telemetry text-[17.5px] text-fg-secondary md:block">{suit}</p> : null}
           <p className="whitespace-nowrap t-data-coordinate text-[18.75px] text-fg">
-            <span className="hidden sm:inline">SOL {MISSION.sol} · </span>
+            <span className="hidden sm:inline">SOL {mission.sol} · </span>
             {clock} LMST
           </p>
           <div className="flex items-center gap-sm">

@@ -16,6 +16,7 @@ import {
   type ScienceId,
   type Stop,
 } from "@/engine";
+import { DEFAULT_PRESET_ID, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
 
@@ -39,6 +40,8 @@ type MissionState = {
   busy: boolean;
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
+  presetId: string | null;
+  applyPreset: (preset: MissionPreset) => void;
   addStop: (x: number, z: number, lat: number, lon: number) => string | null;
   removeStop: (index: number) => string | null;
   result: MissionResult | null;
@@ -52,11 +55,13 @@ type MissionState = {
 
 const Ctx = createContext<MissionState | null>(null);
 
+const DEFAULT_PRESET = MARS_MISSION_PRESETS.find((p) => p.id === DEFAULT_PRESET_ID)!;
+
 const DEFAULTS: Settings = {
-  scienceId: "app-60kg",
-  policyId: "engine",
-  mode: "efficient",
-  startLmst: 9,
+  scienceId: DEFAULT_PRESET.scienceId,
+  policyId: DEFAULT_PRESET.policyId,
+  mode: DEFAULT_PRESET.mode,
+  startLmst: DEFAULT_PRESET.startLmst,
   kSuit: 1,
   modelKey: "acsmScaled",
   seed: DEFAULT_SEED,
@@ -66,8 +71,19 @@ const PLAY_RATE = 4;
 
 export function MissionProvider({ children }: { children: ReactNode }) {
   const [baseData, setData] = useState<LoadedData | null>(null);
+  const [presetId, setPresetId] = useState<string | null>(DEFAULT_PRESET.id);
+  const [routeIds, setRouteIds] = useState<string[]>(DEFAULT_PRESET.stopIds);
   const [stops, setStops] = useState<Stop[] | null>(null);
-  const data = useMemo(() => (baseData && stops ? { ...baseData, stops } : baseData), [baseData, stops]);
+  const routeStops = useMemo(() => {
+    if (!baseData) return null;
+    const byId = new Map(baseData.stops.map((s) => [s.id, s]));
+    const picked = routeIds.flatMap((id) => byId.get(id) ?? []);
+    return picked.length >= 2 ? picked : baseData.stops;
+  }, [baseData, routeIds]);
+  const data = useMemo(
+    () => (baseData && routeStops ? { ...baseData, stops: stops ?? routeStops } : baseData),
+    [baseData, routeStops, stops],
+  );
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [result, setResult] = useState<MissionResult | null>(null);
@@ -84,7 +100,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     loadMissionData().then(setData, (e: Error) => setError(`Mission data failed to load: ${e.message}`));
   }, []);
 
-  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${stops?.map((s) => s.id).join(",") ?? ""}`;
+  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${data?.stops.map((s) => s.id).join(",") ?? ""}`;
   useEffect(() => {
     if (!data) return;
     setBusy(true);
@@ -161,6 +177,19 @@ export function MissionProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
 
+  const applyPreset = useCallback((preset: MissionPreset) => {
+    setPresetId(preset.id);
+    setRouteIds(preset.stopIds);
+    setStops(null);
+    setSettings((s) => ({
+      ...s,
+      mode: preset.mode,
+      policyId: preset.policyId,
+      scienceId: preset.scienceId,
+      startLmst: preset.startLmst,
+    }));
+  }, []);
+
   const addStop = useCallback(
     (x: number, z: number, lat: number, lon: number): string | null => {
       if (!baseData) return "Mission data is not loaded";
@@ -170,17 +199,17 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       const elev = g.elev[r * g.cols + c];
       if (!Number.isFinite(elev)) return "No terrain data at that point";
       setStops((cur) => {
-        const list = cur ?? baseData.stops;
+        const list = cur ?? routeStops ?? baseData.stops;
         const n = list.filter((s) => s.id.startsWith("NEW")).length + 1;
         return [...list, { id: `NEW${n}`, xz: [x, z], elev, lat, lon, sols: [] }];
       });
       return null;
     },
-    [baseData],
+    [baseData, routeStops],
   );
   const removeStop = useCallback(
     (index: number): string | null => {
-      const list = stops ?? baseData?.stops;
+      const list = stops ?? routeStops;
       if (!list) return "Mission data is not loaded";
       if (index <= 0) return "The start cannot be removed";
       if (list.length <= 2) return "A route needs at least one stop besides the start";
@@ -188,7 +217,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setStops(list.filter((_, i) => i !== index));
       return null;
     },
-    [stops, baseData],
+    [stops, routeStops],
   );
 
   const value = useMemo<MissionState>(
@@ -198,6 +227,8 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       busy,
       settings,
       update,
+      presetId,
+      applyPreset,
       addStop,
       removeStop,
       result,
@@ -208,7 +239,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setPlaying,
       link: { delayS, setDelay, log, sendPlan, relayOnline, suit },
     }),
-    [data, error, busy, settings, update, addStop, removeStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
+    [data, error, busy, settings, update, presetId, applyPreset, addStop, removeStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

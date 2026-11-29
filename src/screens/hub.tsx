@@ -19,7 +19,7 @@ import { Brackets, TimelineBar } from "@/components/marswalk/primitives";
 import { useToast } from "@/components/marswalk/toaster";
 import { POST_EVA_BLOCKS, PRE_EVA_BLOCKS, type ChecklistBlock } from "@/data/eva-checklist";
 import { DURING_EVA, TIMELINE } from "@/data/mission";
-import { MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
+import { formatDuration, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
 import type { Mode, PolicyId, ScienceId } from "@/engine";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { clockAfter, useStore } from "@/lib/store";
@@ -441,11 +441,10 @@ function HubSidebar({
   onToggle?: () => void;
   onOpenSettings?: () => void;
 }) {
-  const { update } = useMission();
+  const { presetId: activePresetId, applyPreset, ev } = useMission();
   const toast = useToast();
   const [presets, setPresets] = useState<MissionPreset[]>(MARS_MISSION_PRESETS);
   const [search, setSearch] = useState("");
-  const [activePresetId, setActivePresetId] = useState<string>("EVA-07");
   const [controlledPresetId, setControlledPresetId] = useState<string | null>(null);
   const [editingPreset, setEditingPreset] = useState<MissionPreset | null>(null);
 
@@ -472,14 +471,8 @@ function HubSidebar({
   };
 
   const openPreset = (preset: MissionPreset) => {
-    setActivePresetId(preset.id);
     setControlledPresetId(null);
-    update({
-      mode: preset.mode,
-      policyId: preset.policyId,
-      scienceId: preset.scienceId,
-      startLmst: preset.startLmst,
-    });
+    applyPreset(preset);
   };
 
   const handleDeletePreset = (preset: MissionPreset) => {
@@ -492,14 +485,7 @@ function HubSidebar({
 
   const handleSavePresetSettings = (updated: MissionPreset) => {
     setPresets((list) => list.map((p) => (p.id === updated.id ? updated : p)));
-    if (activePresetId === updated.id) {
-      update({
-        mode: updated.mode,
-        policyId: updated.policyId,
-        scienceId: updated.scienceId,
-        startLmst: updated.startLmst,
-      });
-    }
+    if (activePresetId === updated.id) applyPreset(updated);
     toast(`Preset updated: ${updated.id}`);
   };
 
@@ -570,6 +556,9 @@ function HubSidebar({
             {filtered.map((preset) => {
               const isActive = activePresetId === preset.id;
               const isControlled = controlledPresetId === preset.id;
+              const live = isActive && ev?.end ? ev.end : null;
+              const km = live ? live.dist / 1000 : preset.distanceKm;
+              const min = live ? live.t : preset.durationMin;
 
               return (
                 <div
@@ -624,9 +613,11 @@ function HubSidebar({
                     <div className="flex items-center gap-xs pt-xs t-data-telemetry text-fg-muted">
                       <span className="capitalize">{preset.mode}</span>
                       <span>·</span>
-                      <span className="tabular-nums">{preset.distanceKm.toFixed(2)} km</span>
+                      <span className="tabular-nums">{km.toFixed(2)} km</span>
                       <span>·</span>
-                      <span className="tabular-nums">{preset.durationLabel}</span>
+                      <span className="tabular-nums">{formatDuration(min)}</span>
+                      <span>·</span>
+                      <span className="tabular-nums">{preset.stopIds.length - 1} {preset.stopIds.length === 2 ? "stop" : "stops"}</span>
                     </div>
                   </div>
 
