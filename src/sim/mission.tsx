@@ -51,6 +51,7 @@ type MissionState = {
   saveAsPreset: () => MissionPreset | null;
   addStop: (x: number, z: number, lat: number, lon: number) => string | null;
   removeStop: (index: number) => string | null;
+  moveStop: (index: number, by: -1 | 1) => string | null;
   result: MissionResult | null;
   ev: Evaluation | null;
   evaT: number;
@@ -302,6 +303,21 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     [stops, routeStops],
   );
 
+  const moveStop = useCallback(
+    (index: number, by: -1 | 1): string | null => {
+      const list = stops ?? routeStops;
+      if (!list) return "Mission data is not loaded";
+      const to = index + by;
+      if (index <= 0 || to <= 0) return "The start stays first";
+      if (index >= list.length || to >= list.length) return "No stop to swap with";
+      const next = [...list];
+      [next[index], next[to]] = [next[to], next[index]];
+      setStops(next);
+      return null;
+    },
+    [stops, routeStops],
+  );
+
   const value = useMemo<MissionState>(
     () => ({
       data,
@@ -318,6 +334,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       saveAsPreset,
       addStop,
       removeStop,
+      moveStop,
       result,
       ev,
       evaT: Math.min(evaT, endT || evaT),
@@ -326,7 +343,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setPlaying,
       link: { delayS, setDelay, log, sendPlan, relayOnline, suit },
     }),
-    [data, error, busy, settings, update, presetId, presets, applyPreset, savePreset, deletePreset, resetPresets, saveAsPreset, addStop, removeStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
+    [data, error, busy, settings, update, presetId, presets, applyPreset, savePreset, deletePreset, resetPresets, saveAsPreset, addStop, removeStop, moveStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

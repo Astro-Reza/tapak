@@ -13,6 +13,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChecklistPanel } from "@/components/marswalk/checklist-panel";
+import { usePreEvaAuto } from "@/features/auto-checklist/use-pre-eva-auto";
 import { HoldPanel } from "@/components/marswalk/hold-panel";
 import { Icon } from "@/components/marswalk/icons";
 import { Brackets, TimelineBar } from "@/components/marswalk/primitives";
@@ -143,6 +144,7 @@ function ChecklistTabs({ delay }: { delay: number }) {
   );
 
   const shared = { className: CARD, header, delay };
+  const pre = usePreEvaAuto();
   let panel;
   if (active === "pre") {
     panel = (
@@ -151,7 +153,8 @@ function ChecklistTabs({ delay }: { delay: number }) {
         {...shared}
         title="Pre-EVA checklist"
         blocks={PRE_EVA_BLOCKS}
-        done={done.pre}
+        done={pre.done}
+        auto={pre.auto}
         current
         signature
         onToggle={(id) => toggle("pre", id)}
