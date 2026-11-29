@@ -682,6 +682,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                                   size="control"
                                   variant="secondary"
                                   className="self-start text-danger"
+                                  disabled={busy}
                                   aria-label={`Delete ${wp.id}`}
                                   onClick={() => {
                                     const err = removeStop(i);

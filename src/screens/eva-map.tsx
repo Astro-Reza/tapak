@@ -5,7 +5,6 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { HazardAlert } from "@/components/marswalk/alerts";
 import { LogLine, MetricTile, ScreenHeading, StatList, StatRow, type LogLevel } from "@/components/marswalk/primitives";
-import { PLAN } from "@/data/mission";
 import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
 import { evaView, fmtHM, planView } from "@/sim/view";
@@ -74,10 +73,9 @@ function EvaMapLoaded() {
   const live = useSimulatedLog();
   const group = motionMs("stagger-group");
   const { data, result, ev, evaT, setEvaT, playing, setPlaying } = useMission();
-  const view = useMemo(() => {
-    const proj = planView(data!, result!, ev!, ROUTE_BOX).proj;
-    return evaView(data!, result!, ev!, evaT, ROUTE_BOX, proj);
-  }, [data, result, ev, evaT]);
+  const plan = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
+  const view = useMemo(() => evaView(data!, result!, ev!, evaT, ROUTE_BOX, plan.proj), [data, result, ev, evaT, plan]);
+  const hazard = plan.hazard;
   if (!view || !ev?.end) return <p role="alert" className="p-xl t-body-m text-danger">No route: {ev?.error ?? "plan first"}</p>;
   const end = ev.end;
   const s = result!.s;
@@ -160,14 +158,14 @@ function EvaMapLoaded() {
       </aside>
       </ScrollArea>
         ),
-        overlay: (
+        overlay: hazard ? (
           <div
             data-tour="hazard-card"
             className="xl:absolute xl:top-xl xl:left-xl xl:z-20 xl:w-[min(420px,calc(100%_-_32px))] pointer-events-auto"
           >
-            <HazardAlert title={PLAN.hazard.title} body={PLAN.hazard.body} action={PLAN.hazard.action} />
+            <HazardAlert title={hazard.title} body={hazard.body} action={hazard.action} />
           </div>
-        ),
+        ) : null,
       }}
     />
   );
