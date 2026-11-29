@@ -1,15 +1,14 @@
 import { useEffect, useState, type ComponentProps } from "react";
 
 import { TopBar } from "@/components/marswalk/top-bar";
-import { MARS_MISSION_PRESETS } from "@/data/mission-presets";
 import type { Route } from "@/lib/router";
 import { useTour } from "@/tour";
 import { useMission } from "./mission";
 import { fmtLmst, MARS_HOUR_MIN } from "./view";
 
 export function MissionTopBar({ route, fallback, onHelp, ...rest }: Omit<ComponentProps<typeof TopBar>, "clock"> & { route: Route; fallback: string }) {
-  const { settings, ev, evaT, link, presetId } = useMission();
-  const preset = MARS_MISSION_PRESETS.find((p) => p.id === presetId);
+  const { settings, ev, evaT, link, presetId, presets } = useMission();
+  const preset = presets.find((p) => p.id === presetId);
   let tourReplay: (() => void) | undefined;
   try {
     const tour = useTour();

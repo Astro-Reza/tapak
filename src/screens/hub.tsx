@@ -19,7 +19,8 @@ import { Brackets, TimelineBar } from "@/components/marswalk/primitives";
 import { useToast } from "@/components/marswalk/toaster";
 import { POST_EVA_BLOCKS, PRE_EVA_BLOCKS, type ChecklistBlock } from "@/data/eva-checklist";
 import { DURING_EVA, TIMELINE } from "@/data/mission";
-import { formatDuration, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
+import { formatDuration, type MissionPreset } from "@/data/mission-presets";
+import { useHashRoute } from "@/lib/router";
 import type { Mode, PolicyId, ScienceId } from "@/engine";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { clockAfter, useStore } from "@/lib/store";
@@ -441,9 +442,9 @@ function HubSidebar({
   onToggle?: () => void;
   onOpenSettings?: () => void;
 }) {
-  const { presetId: activePresetId, applyPreset, ev } = useMission();
+  const { presetId: activePresetId, presets, applyPreset, savePreset, deletePreset, resetPresets, ev } = useMission();
+  const [, navigate] = useHashRoute();
   const toast = useToast();
-  const [presets, setPresets] = useState<MissionPreset[]>(MARS_MISSION_PRESETS);
   const [search, setSearch] = useState("");
   const [controlledPresetId, setControlledPresetId] = useState<string | null>(null);
   const [editingPreset, setEditingPreset] = useState<MissionPreset | null>(null);
@@ -473,10 +474,11 @@ function HubSidebar({
   const openPreset = (preset: MissionPreset) => {
     setControlledPresetId(null);
     applyPreset(preset);
+    navigate("plan");
   };
 
   const handleDeletePreset = (preset: MissionPreset) => {
-    setPresets((list) => list.filter((p) => p.id !== preset.id));
+    deletePreset(preset.id);
     if (controlledPresetId === preset.id) {
       setControlledPresetId(null);
     }
@@ -484,8 +486,7 @@ function HubSidebar({
   };
 
   const handleSavePresetSettings = (updated: MissionPreset) => {
-    setPresets((list) => list.map((p) => (p.id === updated.id ? updated : p)));
-    if (activePresetId === updated.id) applyPreset(updated);
+    savePreset(updated);
     toast(`Preset updated: ${updated.id}`);
   };
 
@@ -539,7 +540,14 @@ function HubSidebar({
       </div>
 
       <ScrollArea className="min-h-0 flex-1" aria-label="EVA presets">
-        {filtered.length === 0 ? (
+        {presets.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-sm p-xl text-center">
+            <p className="t-body-s text-fg-muted">No presets left</p>
+            <Button variant="secondary" size="control" className="h-7 px-sm t-caption" onClick={resetPresets}>
+              Restore default presets
+            </Button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-sm p-xl text-center">
             <p className="t-body-s text-fg-muted">No presets match &ldquo;{search}&rdquo;</p>
             <Button
