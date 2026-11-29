@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { ScreenBoundary } from "@/components/marswalk/screen-boundary";
 import { ToastProvider } from "@/components/marswalk/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEBRIEF, EVA, PLAN } from "@/data/mission";
@@ -103,7 +104,9 @@ export default function App() {
                 <MissionTopBar route={route} fallback={CLOCK[shown]} onNavigate={navigate} />
                 <div className="relative min-h-0 flex-1">
                   <main key={shown} className={cn("absolute inset-0 overflow-x-hidden", shown === "hub" || shown === "debrief" ? "overflow-y-hidden" : "overflow-y-auto")}>
-                    <Screen />
+                    <ScreenBoundary>
+                      <Screen />
+                    </ScreenBoundary>
                   </main>
                   {phase === "idle" ? null : (
                     <div className="mw-cols" data-phase={phase} aria-hidden="true">

@@ -19,6 +19,7 @@ import {
 import { DEFAULT_PRESET_ID, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
+import { nextStopId } from "./stop-id";
 
 export type Settings = {
   scienceId: ScienceId;
@@ -80,13 +81,15 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     const picked = routeIds.flatMap((id) => byId.get(id) ?? []);
     return picked.length >= 2 ? picked : baseData.stops;
   }, [baseData, routeIds]);
-  const data = useMemo(
+  const draft = useMemo(
     () => (baseData && routeStops ? { ...baseData, stops: stops ?? routeStops } : baseData),
     [baseData, routeStops, stops],
   );
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [result, setResult] = useState<MissionResult | null>(null);
+  const [planned, setPlanned] = useState<{ data: LoadedData; result: MissionResult } | null>(null);
+  const data = planned?.data ?? draft;
+  const result = planned?.result ?? null;
   const [busy, setBusy] = useState(true);
   const [evaT, setEvaT] = useState(98);
   const [playing, setPlaying] = useState(false);
@@ -100,13 +103,13 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     loadMissionData().then(setData, (e: Error) => setError(`Mission data failed to load: ${e.message}`));
   }, []);
 
-  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${data?.stops.map((s) => s.id).join(",") ?? ""}`;
+  const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${draft?.stops.map((s) => s.id).join(",") ?? ""}`;
   useEffect(() => {
-    if (!data) return;
+    if (!draft) return;
     setBusy(true);
     const id = window.setTimeout(() => {
       try {
-        setResult(planMission(data, settings));
+        setPlanned({ data: draft, result: planMission(draft, settings) });
         setError(null);
       } catch (e) {
         setError(`Planning failed: ${(e as Error).message}`);
@@ -115,7 +118,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       }
     }, 30);
     return () => window.clearTimeout(id);
-  }, [data, planKey]);
+  }, [draft, planKey]);
 
   const ev = result ? result.modes[settings.mode] : null;
   const endT = ev?.end?.t ?? 0;
@@ -200,8 +203,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       if (!Number.isFinite(elev)) return "No terrain data at that point";
       setStops((cur) => {
         const list = cur ?? routeStops ?? baseData.stops;
-        const n = list.filter((s) => s.id.startsWith("NEW")).length + 1;
-        return [...list, { id: `NEW${n}`, xz: [x, z], elev, lat, lon, sols: [] }];
+        return [...list, { id: nextStopId(list), xz: [x, z], elev, lat, lon, sols: [] }];
       });
       return null;
     },
