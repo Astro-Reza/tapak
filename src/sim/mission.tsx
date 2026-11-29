@@ -17,6 +17,7 @@ import {
   type Stop,
 } from "@/engine";
 import { DEFAULT_PRESET_ID, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
+import { nextPresetId, parsePresets, PRESETS_KEY } from "./presets";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
 import { nextStopId } from "./stop-id";
@@ -42,7 +43,12 @@ type MissionState = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
   presetId: string | null;
+  presets: MissionPreset[];
   applyPreset: (preset: MissionPreset) => void;
+  savePreset: (preset: MissionPreset) => void;
+  deletePreset: (id: string) => void;
+  resetPresets: () => void;
+  saveAsPreset: () => MissionPreset | null;
   addStop: (x: number, z: number, lat: number, lon: number) => string | null;
   removeStop: (index: number) => string | null;
   result: MissionResult | null;
@@ -70,17 +76,32 @@ const DEFAULTS: Settings = {
 
 const PLAY_RATE = 4;
 
+function presetStops(preset: MissionPreset, base: Stop[]): Stop[] | null {
+  const byId = new Map(base.map((s) => [s.id, s]));
+  const picked = preset.stops
+    ? preset.stops.map((s) => byId.get(s.id) ?? { ...s, sols: [] })
+    : preset.stopIds.flatMap((id) => byId.get(id) ?? []);
+  return picked.length >= 2 ? picked : null;
+}
+
+function readPresets(): MissionPreset[] {
+  try {
+    return parsePresets(window.localStorage.getItem(PRESETS_KEY)) ?? MARS_MISSION_PRESETS;
+  } catch {
+    return MARS_MISSION_PRESETS;
+  }
+}
+
 export function MissionProvider({ children }: { children: ReactNode }) {
   const [baseData, setData] = useState<LoadedData | null>(null);
   const [presetId, setPresetId] = useState<string | null>(DEFAULT_PRESET.id);
-  const [routeIds, setRouteIds] = useState<string[]>(DEFAULT_PRESET.stopIds);
+  const [presets, setPresets] = useState<MissionPreset[]>(readPresets);
+  const [routeSrc, setRouteSrc] = useState<MissionPreset>(DEFAULT_PRESET);
   const [stops, setStops] = useState<Stop[] | null>(null);
-  const routeStops = useMemo(() => {
-    if (!baseData) return null;
-    const byId = new Map(baseData.stops.map((s) => [s.id, s]));
-    const picked = routeIds.flatMap((id) => byId.get(id) ?? []);
-    return picked.length >= 2 ? picked : baseData.stops;
-  }, [baseData, routeIds]);
+  const routeStops = useMemo(
+    () => (baseData ? presetStops(routeSrc, baseData.stops) ?? baseData.stops : null),
+    [baseData, routeSrc],
+  );
   const draft = useMemo(
     () => (baseData && routeStops ? { ...baseData, stops: stops ?? routeStops } : baseData),
     [baseData, routeStops, stops],
@@ -180,9 +201,16 @@ export function MissionProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
+    } catch {
+    }
+  }, [presets]);
+
   const applyPreset = useCallback((preset: MissionPreset) => {
     setPresetId(preset.id);
-    setRouteIds(preset.stopIds);
+    setRouteSrc(preset);
     setStops(null);
     setSettings((s) => ({
       ...s,
@@ -192,6 +220,58 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       startLmst: preset.startLmst,
     }));
   }, []);
+
+  const measure = useCallback(
+    (preset: MissionPreset): MissionPreset => {
+      const list = baseData ? presetStops(preset, baseData.stops) : null;
+      if (!baseData || !list) return preset;
+      const end = planMission({ ...baseData, stops: list }, { ...settings, ...preset }).modes[preset.mode].end;
+      return end ? { ...preset, distanceKm: Math.round(end.dist / 10) / 100, durationMin: Math.round(end.t) } : preset;
+    },
+    [baseData, settings],
+  );
+
+  const savePreset = useCallback(
+    (preset: MissionPreset) => {
+      const measured = measure(preset);
+      setPresets((list) => (list.some((p) => p.id === measured.id) ? list.map((p) => (p.id === measured.id ? measured : p)) : [...list, measured]));
+      if (presetId === measured.id) applyPreset(measured);
+    },
+    [measure, presetId, applyPreset],
+  );
+
+  const deletePreset = useCallback((id: string) => setPresets((list) => list.filter((p) => p.id !== id)), []);
+
+  const resetPresets = useCallback(() => setPresets(MARS_MISSION_PRESETS), []);
+
+  const saveAsPreset = useCallback((): MissionPreset | null => {
+    const end = planned?.result.modes[settings.mode].end;
+    if (!planned || !end) return null;
+    const base = presets.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
+    const list = planned.data.stops;
+    const custom = list.some((s) => !baseData?.stops.some((b) => b.id === s.id));
+    const preset: MissionPreset = {
+      ...base,
+      id: nextPresetId(presets),
+      name: `${base.name} (edited)`,
+      mode: settings.mode,
+      policyId: settings.policyId,
+      scienceId: settings.scienceId,
+      startLmst: settings.startLmst,
+      stopIds: list.map((s) => s.id),
+      distanceKm: Math.round(end.dist / 10) / 100,
+      durationMin: Math.round(end.t),
+      status: "Planned",
+      tags: [...new Set([...base.tags.filter((t) => t !== "Primary"), "Custom"])],
+    };
+    if (custom) preset.stops = list.map(({ id, xz, elev, lat, lon }) => ({ id, xz, elev, lat, lon }));
+    else delete preset.stops;
+    setPresets((all) => [...all, preset]);
+    setPresetId(preset.id);
+    setRouteSrc(preset);
+    setStops(null);
+    return preset;
+  }, [planned, settings, presets, presetId, baseData]);
 
   const addStop = useCallback(
     (x: number, z: number, lat: number, lon: number): string | null => {
@@ -230,7 +310,12 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       settings,
       update,
       presetId,
+      presets,
       applyPreset,
+      savePreset,
+      deletePreset,
+      resetPresets,
+      saveAsPreset,
       addStop,
       removeStop,
       result,
@@ -241,7 +326,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setPlaying,
       link: { delayS, setDelay, log, sendPlan, relayOnline, suit },
     }),
-    [data, error, busy, settings, update, presetId, applyPreset, addStop, removeStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
+    [data, error, busy, settings, update, presetId, presets, applyPreset, savePreset, deletePreset, resetPresets, saveAsPreset, addStop, removeStop, result, ev, evaT, endT, playing, delayS, setDelay, log, sendPlan, relayOnline, suit],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
