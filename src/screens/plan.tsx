@@ -44,6 +44,7 @@ import { PRE_EVA_BLOCKS } from "@/data/eva-checklist";
 import { useToast } from "@/components/marswalk/toaster";
 import { Trace, TraceContent, TraceLine, TraceStep } from "@/components/marswalk/trace";
 import type { LayerId } from "@/data/mission";
+import { MARS_MISSION_PRESETS } from "@/data/mission-presets";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
@@ -122,7 +123,8 @@ export type EvaSlots = { left: ReactNode; right: ReactNode; overlay: ReactNode }
 export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const toast = useToast();
   const { routeCommitted, commitRoute, done, toggle } = useStore();
-  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop } = useMission();
+  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop, presetId } = useMission();
+  const preset = MARS_MISSION_PRESETS.find((p) => p.id === presetId);
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     if (!adding) return;
@@ -653,7 +655,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
           <TabsContent value="route" className="flex min-h-0 flex-1 flex-col">
             <ScrollArea className="flex-1 min-h-0" fill aria-label="Route plan">
               <div className="flex flex-1 flex-col gap-lg px-lg py-xl">
-                <ScreenHeading title="Route plan" sub={PLAN.subtitle} />
+                <ScreenHeading title="Route plan" sub={preset ? `${preset.id} · ${preset.name} · ${PLAN.subtitle}` : PLAN.subtitle} />
                 <div data-tour="plan-stops" className="flex flex-col gap-md">
                 <Trace>
                   {WAYPOINTS.map((wp, i) => {

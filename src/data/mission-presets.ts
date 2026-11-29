@@ -10,13 +10,17 @@ export type MissionPreset = {
   policyId: PolicyId;
   scienceId: ScienceId;
   startLmst: number;
+  stopIds: string[];
   distanceKm: number;
-  durationLabel: string;
-  stopsCount: number;
+  durationMin: number;
   summary: string;
-  status: "Active" | "Ready" | "Planned";
+  status: "Ready" | "Planned";
   tags: string[];
 };
+
+export const DEFAULT_PRESET_ID = "EVA-07";
+
+export const formatDuration = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")} min`;
 
 export const MARS_MISSION_PRESETS: MissionPreset[] = [
   {
@@ -29,11 +33,11 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "engine",
     scienceId: "app-60kg",
     startLmst: 9,
-    distanceKm: 3.4,
-    durationLabel: "3 h 10 min",
-    stopsCount: 6,
+    stopIds: ["63_3564", "63_4462", "64_0", "64_1568", "64_2278"],
+    distanceKm: 1.33,
+    durationMin: 217,
     summary: "Primary geological traverse from lander egress to delta front. Outcrop cores and regolith collection.",
-    status: "Active",
+    status: "Ready",
     tags: ["Delta", "Sampling", "Primary"],
   },
   {
@@ -46,9 +50,9 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "hold-sheet",
     scienceId: "app-50kg",
     startLmst: 10,
-    distanceKm: 2.85,
-    durationLabel: "3 h 45 min",
-    stopsCount: 5,
+    stopIds: ["63_3564", "64_2278", "64_1568", "64_0", "63_4462"],
+    distanceKm: 1.44,
+    durationMin: 223,
     summary: "High-elevation impact rim survey with strict 16° slope hold margins and boulder avoidance.",
     status: "Ready",
     tags: ["Impact", "Rim", "High-Slope"],
@@ -63,9 +67,9 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "engine",
     scienceId: "model-40kg",
     startLmst: 9,
-    distanceKm: 3.1,
-    durationLabel: "2 h 50 min",
-    stopsCount: 5,
+    stopIds: ["63_3564", "63_4462", "64_0"],
+    distanceKm: 0.82,
+    durationMin: 113,
     summary: "Fluvial inlet channel transect to map ancient braided river gravels and fine mudstone deposits.",
     status: "Planned",
     tags: ["Fluvial", "Mudstone", "Biosignature"],
@@ -80,9 +84,9 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "hold-sheet",
     scienceId: "model-40kg",
     startLmst: 11,
-    distanceKm: 1.95,
-    durationLabel: "2 h 30 min",
-    stopsCount: 4,
+    stopIds: ["63_3564", "64_0", "64_1568", "64_2278"],
+    distanceKm: 1.44,
+    durationMin: 178,
     summary: "Navigating layered olivine-rich cumulate rocks across active ripple and sand dune corridors.",
     status: "Planned",
     tags: ["Dunes", "Olivine", "Caution"],
@@ -97,9 +101,9 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "engine",
     scienceId: "app-50kg",
     startLmst: 8,
-    distanceKm: 1.6,
-    durationLabel: "1 h 45 min",
-    stopsCount: 3,
+    stopIds: ["63_3564", "63_4462"],
+    distanceKm: 0.3,
+    durationMin: 54,
     summary: "Sample return depot route. Inspect tube drop orientation and verify witness cylinder seal integrity.",
     status: "Ready",
     tags: ["Depot", "Cache", "Recovery"],
@@ -114,9 +118,9 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     policyId: "hold-sheet",
     scienceId: "model-40kg",
     startLmst: 10,
-    distanceKm: 4.2,
-    durationLabel: "3 h 55 min",
-    stopsCount: 7,
+    stopIds: ["63_3564", "64_0", "63_4462", "64_1568", "64_2278"],
+    distanceKm: 1.86,
+    durationMin: 237,
     summary: "Paleolake shoreline carbonate bench analysis to detect potential micro-fossil stromatolite structures.",
     status: "Planned",
     tags: ["Carbonate", "Stromatolite", "Extended"],
