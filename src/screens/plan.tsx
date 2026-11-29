@@ -50,6 +50,7 @@ import { useStore } from "@/lib/store";
 import { loadHires, loadOrbitalLayers, ORTHO, type Hires, type OrbitalLayers } from "@/sim/load";
 import { MissionGate, PlanControls } from "@/sim/controls";
 import { RiskPanel } from "@/features/route-risk/risk-panel";
+import { usePreEvaAuto } from "@/features/auto-checklist/use-pre-eva-auto";
 import { useMission } from "@/sim/mission";
 import { arPackageFileName, buildArPackage } from "@/sim/ar-package";
 import {
@@ -121,8 +122,8 @@ export type EvaSlots = { left: ReactNode; right: ReactNode; overlay: ReactNode }
 
 export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const toast = useToast();
-  const { routeCommitted, commitRoute, done, toggle } = useStore();
-  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop, presetId, presets, saveAsPreset } = useMission();
+  const { routeCommitted, commitRoute, toggle } = useStore();
+  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop, moveStop, presetId, presets, saveAsPreset } = useMission();
   const preset = presets.find((p) => p.id === presetId);
   const [adding, setAdding] = useState(false);
   useEffect(() => {
@@ -133,6 +134,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   }, [adding]);
 
   const view = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
+  const { auto, done: preDone } = usePreEvaAuto();
   const [orbital, setOrbital] = useState<OrbitalLayers | null>(null);
   const [orbitalError, setOrbitalError] = useState<string | null>(null);
   const [hires, setHires] = useState<Hires | null>(null);
@@ -645,7 +647,8 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
             <ChecklistPanel
               title="Pre-EVA checklist"
               blocks={PRE_EVA_BLOCKS}
-              done={done.pre}
+              done={preDone}
+              auto={auto}
               current
               signature
               onToggle={(id) => toggle("pre", id)}
@@ -677,10 +680,28 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                             <div className="flex flex-col gap-sm">
                               <span>{wp.legNote}</span>
                               {i > 0 && i < WAYPOINTS.length - 1 ? (
+                                <div className="flex flex-wrap gap-sm">
+                                {([-1, 1] as const).map((by) => (
+                                  <Button
+                                    key={by}
+                                    size="control"
+                                    variant="secondary"
+                                    disabled={busy || (by < 0 ? i <= 1 : i >= WAYPOINTS.length - 2)}
+                                    aria-label={`Move ${wp.id} ${by < 0 ? "earlier" : "later"}`}
+                                    onClick={() => {
+                                      const err = moveStop(i, by);
+                                      if (err) return toast(err, { safety: true });
+                                      setSelected(`WP${i + 1 + by}`);
+                                      toast(`${wp.id} moved ${by < 0 ? "earlier" : "later"} · replanning`);
+                                    }}
+                                  >
+                                    {by < 0 ? "Move earlier" : "Move later"}
+                                  </Button>
+                                ))}
                                 <Button
                                   size="control"
                                   variant="secondary"
-                                  className="self-start text-danger"
+                                  className="text-danger"
                                   disabled={busy}
                                   aria-label={`Delete ${wp.id}`}
                                   onClick={() => {
@@ -692,6 +713,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                                 >
                                   Delete {wp.id}
                                 </Button>
+                                </div>
                               ) : (
                                 <span className="t-caption text-fg-muted">
                                   {i === 0 ? "The start cannot be deleted" : "The return home follows the last stop"}
