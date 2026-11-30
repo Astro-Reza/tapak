@@ -14,7 +14,7 @@ const MarsGlobe = lazy(() => import("@/components/marswalk/mars-globe"));
 
 const PASS_CHIP_W = 40;
 
-export function CommsPassesScreen() {
+export function CommsPassesScreen({ globeActive = true }: { globeActive?: boolean }) {
   const toast = useToast();
   const { data, source } = useCommsPasses();
   const { site, contactWindows } = data;
@@ -39,6 +39,7 @@ export function CommsPassesScreen() {
             site={site}
             relays={data.relays}
             siteOpen={siteOpen}
+            active={globeActive}
             onToggleSite={() => setSiteOpen((open) => !open)}
             className="min-h-0 flex-1"
             sitePanel={
