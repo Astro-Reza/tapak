@@ -410,12 +410,6 @@ export function LayerRow({
 
 export const OPACITY_STEPS = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
 
-export const EXTRA_LAYERS = {
-  ph: { name: "Soil pH", unit: "scale", low: "5.5", high: "7.0", gradient: "linear-gradient(to right, #00ff1a, #ff1a00)" },
-  moisture: { name: "Moisture Content", unit: "percent", low: "10", high: "25", gradient: "linear-gradient(to right, #00ff1a, #ff1a00)" },
-  nutrient: { name: "Nutrient Density", unit: "index", low: "0.8", high: "1.5", gradient: "linear-gradient(to right, #2a1a4a, #ff00cc)" },
-} as const;
-export type ExtraLayerId = keyof typeof EXTRA_LAYERS;
 
 export type PanelLayer = {
   id: string;

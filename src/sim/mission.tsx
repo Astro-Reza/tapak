@@ -117,7 +117,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
   const data = planned?.data ?? draft;
   const result = planned?.result ?? null;
   const [busy, setBusy] = useState(true);
-  const [evaT, setEvaT] = useState(98);
+  const [evaT, setEvaT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [log, setLog] = useState<LinkLogEntry[]>([]);
   const [delayS, setDelayS] = useState(DEFAULT_DELAY_S);
