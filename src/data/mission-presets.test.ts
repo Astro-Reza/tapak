@@ -23,6 +23,8 @@ assert.deepEqual(
 assert.equal(new Set(MARS_MISSION_PRESETS.map((p) => p.stopIds.join(","))).size, MARS_MISSION_PRESETS.length, "every preset has its own route");
 const waypoints = MARS_MISSION_PRESETS.filter((p) => p.stops).flatMap((p) => p.stops!.slice(1).map((s) => s.xz.join(",")));
 assert.equal(new Set(waypoints).size, waypoints.length, "custom preset waypoints are not shared");
+const visits = MARS_MISSION_PRESETS.flatMap((p) => p.stopIds.slice(1));
+assert.equal(new Set(visits).size, visits.length, "no two presets visit the same stop");
 
 for (const p of MARS_MISSION_PRESETS) {
   assert.ok(p.stopIds.length >= 2, `${p.id} needs a stop besides the start`);
