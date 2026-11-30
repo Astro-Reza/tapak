@@ -10,10 +10,8 @@ import { Fit } from "@/components/marswalk/fit";
 import { HoldButton } from "@/components/marswalk/hold-button";
 import { Icon } from "@/components/marswalk/icons";
 import {
-  EXTRA_LAYERS,
   LAYERS,
   LayerPanel,
-  type ExtraLayerId,
   type PanelLayer,
   type PanelOption,
   OrthoBasemap,
@@ -419,7 +417,6 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
           opacity: opacity[id] ?? 0,
         };
   };
-  const isExtra = (id: string): id is ExtraLayerId => id in EXTRA_LAYERS;
   const panelLayers: PanelLayer[] = [
     ...PLAN_LAYERS.map((id) =>
       ORBITAL_BASE.includes(id)
@@ -440,17 +437,12 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
             opacity: opacity[id] ?? 0,
           },
     ),
-    ...added.map((id) =>
-      isExtra(id)
-        ? { id, ...EXTRA_LAYERS[id], note: "no dataset yet · nothing drawn", opacity: opacity[id] ?? LAYER_OPACITY }
-        : orbitalRow(id),
-    ),
+    ...added.map((id) => orbitalRow(id)),
     ...ctxRows,
   ];
   const addable = [
     ...metas.filter((m) => !(m.id in ctxOpacity)).map((m) => ({ id: `ctx:${m.id}`, name: m.name, unit: m.units })),
     ...(orbital?.layers ?? []).filter((l) => !ORBITAL_BASE.includes(l.id)).map((l) => ({ id: l.id, name: l.name, unit: l.unit })),
-    ...(Object.keys(EXTRA_LAYERS) as ExtraLayerId[]).map((id) => ({ id, name: EXTRA_LAYERS[id].name, unit: EXTRA_LAYERS[id].unit })),
   ].filter((l) => !added.includes(l.id));
   const panelOptions: PanelOption[] = [
     {
@@ -475,7 +467,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     { id: "grid", label: "Lat/lon grid", checked: showGrid, onChange: setShowGrid },
   ];
   const routeIndex = (i: number) => Math.round((i / Math.max(1, WAYPOINTS.length - 1)) * 8);
-  const drawn = [...PLAN_LAYERS, ...added.filter((id) => !(id in EXTRA_LAYERS))].filter((id) => (opacity[id] ?? 0) > 0);
+  const drawn = [...PLAN_LAYERS, ...added].filter((id) => (opacity[id] ?? 0) > 0);
   const drawnKey = drawn.join(",");
   const paints = useMemo(() => {
     const out: Record<string, { paint: Paint; frame: typeof gridBox }> = {};

@@ -284,6 +284,9 @@ export function ProfilePanel({ ends, prof }: { ends: [LonLat, LonLat] | null; pr
   );
 }
 
+const COMPARE_X = ["themis_ti", "ctx_dtm", "site_dtm"];
+const COMPARE_Y = ["crism_bd1900_2", "crism_d2300", "crism_olindex3"];
+
 export function ComparePanel({ region, metas, getRaster }: { region: Region | null; metas: RasterMeta[]; getRaster: GetRaster }) {
   const overlapping = useMemo(
     () => (region ? metas.filter((m) => m.bounds[0] < region.e && m.bounds[1] > region.w && m.bounds[2] < region.n && m.bounds[3] > region.s) : []),
@@ -291,8 +294,9 @@ export function ComparePanel({ region, metas, getRaster }: { region: Region | nu
   );
   const [ax, setAx] = useState<string | null>(null);
   const [ay, setAy] = useState<string | null>(null);
-  const xId = overlapping.some((m) => m.id === ax) ? ax! : overlapping[0]?.id;
-  const yId = overlapping.some((m) => m.id === ay) ? ay! : overlapping.find((m) => m.id !== xId)?.id;
+  const pick = (prefs: string[], not?: string) => prefs.find((id) => id !== not && overlapping.some((m) => m.id === id));
+  const xId = overlapping.some((m) => m.id === ax) ? ax! : pick(COMPARE_X) ?? overlapping[0]?.id;
+  const yId = overlapping.some((m) => m.id === ay) ? ay! : pick(COMPARE_Y, xId) ?? overlapping.find((m) => m.id !== xId)?.id;
   const [result, setResult] = useState<{ key: string; cmp: ReturnType<typeof compare> } | null>(null);
   const key = region && xId && yId ? `${xId}|${yId}|${region.w}|${region.e}|${region.s}|${region.n}` : "";
   useEffect(() => {
