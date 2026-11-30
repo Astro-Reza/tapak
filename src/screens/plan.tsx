@@ -45,7 +45,7 @@ import type { LayerId } from "@/data/mission";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { loadHires, loadOrbitalLayers, ORTHO, type Hires, type OrbitalLayers } from "@/sim/load";
+import { loadHires, loadOrbitalLayers, type Hires, type OrbitalLayers } from "@/sim/load";
 import { MissionGate, PlanControls } from "@/sim/controls";
 import { RiskPanel } from "@/features/route-risk/risk-panel";
 import { usePreEvaAuto } from "@/features/auto-checklist/use-pre-eva-auto";
@@ -133,6 +133,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
 
   const view = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
   const { auto, done: preDone } = usePreEvaAuto();
+  const dataSite = data!.site;
   const [orbital, setOrbital] = useState<OrbitalLayers | null>(null);
   const [orbitalError, setOrbitalError] = useState<string | null>(null);
   const [hires, setHires] = useState<Hires | null>(null);
@@ -141,11 +142,11 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadOrbitalLayers().then(
+    loadOrbitalLayers(dataSite).then(
       (o) => live && setOrbital(o),
       (e: Error) => live && setOrbitalError(e.message),
     );
-    loadHires().then(
+    loadHires(dataSite).then(
       (h) => live && setHires(h),
       (e: Error) => live && setHiresError(e.message),
     );
@@ -156,7 +157,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [dataSite]);
   const [nearOnly, setNearOnly] = useState(false);
   const [showNoGo, setShowNoGo] = useState(false);
   const [showShade, setShowShade] = useState(true);
@@ -247,7 +248,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       } else if (on && (isGlobal(m.bounds) || (region && overlaps(m.bounds, region)))) fetchRaster(m).catch(quiet);
       else if (m.id === "ctx_dtm" && region && ppd > 200 && overlaps(m.bounds, region)) fetchRaster(m).catch(quiet);
     }
-    const site = sMetas[0];
+    const site = sMetas.find((m) => m.id === "site_dtm");
     if (site && region && ppd > 2000 && overlaps(site.bounds, region)) fetchRaster(site).catch(quiet);
   }, [catalog, sMetas, ctxOpacity, region, ppd, fullMola, fetchRaster]);
 
@@ -413,7 +414,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
           low: "—",
           high: "—",
           ramp: fallback?.ramp ?? "ramp-minerals",
-          note: orbitalError ? `Dataset failed to load · ${orbitalError}` : "Loading orbital layers",
+          note: !dataSite.orbital ? `Not available at ${dataSite.name} yet` : orbitalError ? `Dataset failed to load · ${orbitalError}` : "Loading orbital layers",
           opacity: opacity[id] ?? 0,
         };
   };
@@ -493,7 +494,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     size: DESIGN,
     content: (
       <>
-        <OrthoBasemap src={ORTHO} {...basemap} />
+        <OrthoBasemap src={data!.assets.ortho} {...basemap} />
         <div aria-hidden="true" className="absolute bg-canvas opacity-35" style={{ ...basemap }} />
         {drawn.map((id) => (paints[id] ? <RasterLayer key={id} paint={paints[id].paint} frame={paints[id].frame} opacity={opacity[id]} /> : null))}
         {showShade && hires && hiresBox ? <ShadeLayer src={hires.shadeUrl} frame={hiresBox} opacity={SHADE_OPACITY} /> : null}

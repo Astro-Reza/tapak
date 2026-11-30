@@ -280,7 +280,7 @@ export function planView(data: LoadedData, result: MissionResult, ev: Evaluation
   const proj = fitProjection([...pts, ...data.stops.map((st) => ({ x: st.xz[0], z: st.xz[1] }))], design, data.terrain);
   if (!ev.prof || !ev.end || !ev.row) {
     return {
-      ok: false, error: ev.error, subtitle: `${data.stops.length} stops · Jezero HiRISE DTM`, waypoints: [], route: [], caution: [], summary: [],
+      ok: false, error: ev.error, subtitle: `${data.stops.length} stops · ${data.site.name} HiRISE DTM`, waypoints: [], route: [], caution: [], summary: [],
       verdict: ev.verdict, reasons: ev.reasons, hazard: null, profile: null, proj,
     };
   }
@@ -343,7 +343,7 @@ export function planView(data: LoadedData, result: MissionResult, ev: Evaluation
   const o2Pct = (100 * end.o2) / s.o2CapacityL;
   return {
     ok: true,
-    subtitle: `${data.stops.length} stops · Jezero HiRISE DTM · start ${fmtLmst(result.env.startLmst)} LMST`,
+    subtitle: `${data.stops.length} stops · ${data.site.name} HiRISE DTM · start ${fmtLmst(result.env.startLmst)} LMST`,
     waypoints,
     route,
     caution,
@@ -480,9 +480,9 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
     telemetry: [
       { label: "Heart rate", value: String(heartRate(now.rate, s.bodyKg)), unit: "bpm" },
       { label: "O₂ use", value: now.rate.toFixed(2), unit: "L/min" },
-      { label: "Air temp (MEDA)", value: st.airC == null ? "—" : st.airC.toFixed(0), unit: "°C" },
-      { label: "Ground temp (MEDA)", value: st.groundC == null ? "—" : st.groundC.toFixed(0), unit: "°C" },
-      { label: "Pressure (MEDA)", value: st.pressurePa.toFixed(0), unit: "Pa" },
+      { label: `Air temp (${data.site.weatherInstrument})`, value: st.airC == null ? "—" : st.airC.toFixed(0), unit: "°C" },
+      { label: `Ground temp (${data.site.weatherInstrument})`, value: st.groundC == null ? "—" : st.groundC.toFixed(0), unit: "°C" },
+      { label: `Pressure (${data.site.weatherInstrument})`, value: st.pressurePa.toFixed(0), unit: "Pa" },
       { label: "Dose rate", value: st.doseRateUSvH.toFixed(1), unit: "µSv/h" },
       { label: "LMST", value: fmtLmst(lmstNow), unit: "" },
     ],

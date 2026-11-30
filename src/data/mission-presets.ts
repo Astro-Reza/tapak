@@ -1,9 +1,11 @@
 import type { Mode, PolicyId, ScienceId } from "@/engine";
+import type { SiteId } from "./sites";
 
 export type PresetStop = { id: string; xz: [number, number]; elev: number; lat: number; lon: number; dwellMin?: number };
 
 export type MissionPreset = {
   id: string;
+  siteId?: SiteId;
   name: string;
   site: string;
   sol: number;
@@ -157,5 +159,40 @@ export const MARS_MISSION_PRESETS: MissionPreset[] = [
     status: "Planned",
     tags: ["Carbonate", "Stromatolite", "Extended"],
   },
+  {
+    id: "GALE-01",
+    siteId: "gale",
+    name: "Vera Rubin Ridge Ascent",
+    site: "Gale Crater, Mount Sharp",
+    sol: 446,
+    coordinates: "4.72° S, 137.37° E",
+    mode: "balanced",
+    policyId: "engine",
+    scienceId: "model-40kg",
+    startLmst: 10,
+    stopIds: ["msl-64_0", "msl-65_0", "msl-66_0", "msl-67_216"],
+    distanceKm: 1.55,
+    durationMin: 175,
+    summary: "Climb from the ridge foot onto the hematite-bearing Vera Rubin Ridge along Curiosity's sol 1726-1887 path.",
+    status: "Planned",
+    tags: ["Gale", "Hematite", "Climb"],
+  },
+  {
+    id: "GALE-02",
+    siteId: "gale",
+    name: "Vera Rubin Ridge Crest",
+    site: "Gale Crater, Mount Sharp",
+    sol: 452,
+    coordinates: "4.72° S, 137.38° E",
+    mode: "efficient",
+    policyId: "engine",
+    scienceId: "app-50kg",
+    startLmst: 10,
+    stopIds: ["msl-64_0", "msl-70_1554", "msl-69_1384", "msl-72_2272"],
+    distanceKm: 2.22,
+    durationMin: 192,
+    summary: "Long traverse across the top of Vera Rubin Ridge, following Curiosity's sol 2012-2161 stops.",
+    status: "Planned",
+    tags: ["Gale", "Ridge Top", "Long"],
+  },
 ];
-

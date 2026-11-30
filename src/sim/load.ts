@@ -1,8 +1,7 @@
 import type { Grid, MissionData, Stop, WeatherHour } from "@/engine";
+import { SITES, type Site, type SiteId } from "@/data/sites";
 
 const url = (path: string) => `${import.meta.env.BASE_URL}data/${path}`;
-export const TERRAIN_GLB = url("terrain/terrain_draco.glb");
-export const ORTHO = url("terrain/ortho.jpg");
 
 export type TerrainMeta = {
   size: [number, number];
@@ -11,7 +10,11 @@ export type TerrainMeta = {
   center: { lat: number; lon: number };
 };
 
+export type SiteAssets = { glb: string; ortho: string };
+
 export type LoadedData = MissionData & {
+  site: Site;
+  assets: SiteAssets;
   terrain: TerrainMeta;
   credits: string[];
   weather: { credit: string; sols: number[] };
@@ -23,11 +26,25 @@ async function get(path: string): Promise<Response> {
   return r;
 }
 
-export async function loadMissionData(): Promise<LoadedData> {
+const missions = new Map<SiteId, Promise<LoadedData>>();
+
+export function loadMissionData(id: SiteId): Promise<LoadedData> {
+  let p = missions.get(id);
+  if (!p) {
+    p = readMission(SITES[id]).catch((e) => {
+      missions.delete(id);
+      throw e;
+    });
+    missions.set(id, p);
+  }
+  return p;
+}
+
+async function readMission(site: Site): Promise<LoadedData> {
   const [app, wx, bin] = await Promise.all([
-    get("app/app.json").then((r) => r.json()),
-    get("meda_weather.json").then((r) => r.json()),
-    get("app/grid.bin").then((r) => r.arrayBuffer()),
+    get(`${site.dir}app/app.json`).then((r) => r.json()),
+    get(site.weather).then((r) => r.json()),
+    get(`${site.dir}app/grid.bin`).then((r) => r.arrayBuffer()),
   ]);
   const g = app.grid;
   const n = g.rows * g.cols;
@@ -48,6 +65,8 @@ export async function loadMissionData(): Promise<LoadedData> {
   if (!Array.isArray(stops) || stops.length < 2) throw new Error("app.json: need at least 2 stops");
   const elevs = stops.map((s) => s.elev).sort((a, b) => a - b);
   return {
+    site,
+    assets: { glb: url(`${site.dir}${site.glb}`), ortho: url(`${site.dir}terrain/ortho.jpg`) },
     grid,
     stops,
     hourly: wx.hourly as WeatherHour[],
@@ -94,28 +113,46 @@ async function greyPixels(path: string, w: number, h: number): Promise<Uint8Arra
   return out;
 }
 
-let hires: Promise<Hires> | null = null;
+const hiresBySite = new Map<SiteId, Promise<Hires>>();
 
-export function loadHires(): Promise<Hires> {
-  hires ??= get("layers/hires.json")
-    .then((r) => r.json())
-    .then(async (m) => {
-      const g = m.grid;
-      return { ...g, slope: await greyPixels(`layers/${m.slope.file}`, g.cols, g.rows), step: m.slope.step, shadeUrl: url(`layers/${m.shade.file}`) };
-    })
-    .catch((e) => {
-      hires = null;
-      throw e;
-    });
-  return hires;
+export function loadHires(site: Site): Promise<Hires> {
+  let p = hiresBySite.get(site.id);
+  if (p) return p;
+  const dir = `${site.dir}layers/`;
+  p = site.hires
+    ? get(`${dir}hires.json`)
+        .then((r) => r.json())
+        .then(async (m) => {
+          const g = m.grid;
+          return { ...g, slope: await greyPixels(`${dir}${m.slope.file}`, g.cols, g.rows), step: m.slope.step, shadeUrl: url(`${dir}${m.shade.file}`) };
+        })
+    : Promise.reject(new Error(`no 1 m slope for ${site.name}`));
+  p = p.catch((e) => {
+    hiresBySite.delete(site.id);
+    throw e;
+  });
+  hiresBySite.set(site.id, p);
+  return p;
 }
 
-let orbital: Promise<OrbitalLayers> | null = null;
+const orbitalBySite = new Map<SiteId, Promise<OrbitalLayers>>();
 
-export function loadOrbitalLayers(): Promise<OrbitalLayers> {
-  orbital ??= Promise.all([
-    get("layers/layers.json").then((r) => r.json()),
-    get("layers/layers.bin").then((r) => r.arrayBuffer()),
+export function loadOrbitalLayers(site: Site): Promise<OrbitalLayers> {
+  let p = orbitalBySite.get(site.id);
+  if (p) return p;
+  p = site.orbital ? readOrbital(`${site.dir}layers/`) : Promise.reject(new Error(`no CRISM or THEMIS layers for ${site.name} yet`));
+  p = p.catch((e) => {
+    orbitalBySite.delete(site.id);
+    throw e;
+  });
+  orbitalBySite.set(site.id, p);
+  return p;
+}
+
+function readOrbital(dir: string): Promise<OrbitalLayers> {
+  return Promise.all([
+    get(`${dir}layers.json`).then((r) => r.json()),
+    get(`${dir}layers.bin`).then((r) => r.arrayBuffer()),
   ]).then(([meta, bin]) => {
     const n = meta.grid.rows * meta.grid.cols;
     const raw = new Float32Array(bin);
@@ -124,9 +161,5 @@ export function loadOrbitalLayers(): Promise<OrbitalLayers> {
       layers: meta.layers.map((l: OrbitalLayerMeta, k: number) => ({ ...l, values: raw.subarray(k * n, (k + 1) * n) })),
       credits: Array.isArray(meta.credits) ? meta.credits : [String(meta.credits)],
     };
-  }).catch((e) => {
-    orbital = null;
-    throw e;
   });
-  return orbital;
 }

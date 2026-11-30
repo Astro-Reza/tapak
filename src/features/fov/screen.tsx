@@ -12,7 +12,6 @@ import { sampleAt, status, type Evaluation, type MissionResult, type ProfileSamp
 import { mapEase, stepMs } from "@/lib/camera";
 import { isReducedMotion, motionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { ORTHO } from "@/sim/load";
 import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
 import { TerrainView, FOV_H, type TerrainApi } from "@/sim/terrain-view";
@@ -416,7 +415,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
 
   return (
     <div ref={ref} className="relative h-full min-h-[520px] overflow-clip">
-      <TerrainView className="absolute inset-0" route={prof} heightAt={ground} onReady={onReady} />
+      <TerrainView className="absolute inset-0" src={data!.assets.glb} route={prof} heightAt={ground} onReady={onReady} />
       <div
         ref={viewRef}
         role="application"
@@ -476,7 +475,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
         <div className="relative mt-xs aspect-[16/9] w-full overflow-hidden rounded-xs border border-line-subtle bg-inset flex items-center justify-center">
           <div className="flex flex-col items-center justify-center gap-xs p-sm text-center">
             <Icon name="look" size={24} className="text-brand opacity-80" />
-            <p className="t-data-telemetry text-xs text-fg-secondary">Arrival view · WP3 Jezero Delta</p>
+            <p className="t-data-telemetry text-xs text-fg-secondary">Arrival view · WP3</p>
           </div>
         </div>
         <p className="mt-xs t-label-m text-fg">What to expect at WP3</p>
@@ -488,7 +487,7 @@ function FovScene({ ev }: { ev: Evaluation }) {
 
       <div className="mw-flash-in pointer-events-none absolute top-lg left-lg h-[144px] w-[192px] overflow-hidden rounded-sm border border-line-subtle bg-canvas md:top-xl md:left-xl md:h-[192px] md:w-[256px]">
         <div className="absolute top-0 left-0 h-[192px] w-[256px] origin-top-left scale-75 md:scale-100">
-          <OrthoBasemap src={ORTHO} {...mini.basemap} />
+          <OrthoBasemap src={data!.assets.ortho} {...mini.basemap} />
           <svg width={256} height={192} viewBox="0 0 256 192" fill="none" aria-hidden="true" className="absolute -top-px -left-px">
             <path d={walkedPath} stroke="var(--route-path)" strokeWidth={2} strokeDasharray="2 5" />
             <path d={aheadPath} stroke="var(--route-path)" strokeWidth={2} />

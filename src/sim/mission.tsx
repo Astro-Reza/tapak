@@ -17,7 +17,8 @@ import {
   type Stop,
 } from "@/engine";
 import { DEFAULT_PRESET_ID, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
-import { nextPresetId, parsePresets, PRESETS_KEY, withBuiltinRoutes } from "./presets";
+import { LEGACY_PRESETS_KEY, nextPresetId, PRESETS_KEY, restorePresets } from "./presets";
+import { DEFAULT_SITE } from "@/data/sites";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
 import { nextStopId } from "./stop-id";
@@ -90,8 +91,8 @@ function presetStops(preset: MissionPreset, base: Stop[]): Stop[] | null {
 
 function readPresets(): MissionPreset[] {
   try {
-    const saved = parsePresets(window.localStorage.getItem(PRESETS_KEY));
-    return saved ? withBuiltinRoutes(saved, MARS_MISSION_PRESETS) : MARS_MISSION_PRESETS;
+    const ls = window.localStorage;
+    return restorePresets(ls.getItem(PRESETS_KEY), ls.getItem(LEGACY_PRESETS_KEY), MARS_MISSION_PRESETS);
   } catch {
     return MARS_MISSION_PRESETS;
   }
@@ -103,19 +104,21 @@ export function MissionProvider({ children }: { children: ReactNode }) {
   const [presets, setPresets] = useState<MissionPreset[]>(readPresets);
   const [routeSrc, setRouteSrc] = useState<MissionPreset>(DEFAULT_PRESET);
   const [stops, setStops] = useState<Stop[] | null>(null);
+  const siteId = routeSrc.siteId ?? DEFAULT_SITE;
   const routeStops = useMemo(
-    () => (baseData ? presetStops(routeSrc, baseData.stops) ?? baseData.stops : null),
-    [baseData, routeSrc],
+    () => (baseData && baseData.site.id === siteId ? presetStops(routeSrc, baseData.stops) ?? baseData.stops : null),
+    [baseData, routeSrc, siteId],
   );
   const draft = useMemo(
-    () => (baseData && routeStops ? { ...baseData, stops: stops ?? routeStops } : baseData),
+    () => (baseData && routeStops ? { ...baseData, stops: stops ?? routeStops } : null),
     [baseData, routeStops, stops],
   );
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [planned, setPlanned] = useState<{ data: LoadedData; result: MissionResult } | null>(null);
-  const data = planned?.data ?? draft;
-  const result = planned?.result ?? null;
+  const current = planned && planned.data.site.id === siteId ? planned : null;
+  const data = current?.data ?? draft;
+  const result = current?.result ?? null;
   const [busy, setBusy] = useState(true);
   const [evaT, setEvaT] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -126,8 +129,19 @@ export function MissionProvider({ children }: { children: ReactNode }) {
   const [suit, setSuit] = useState<SuitStatus | null>(null);
 
   useEffect(() => {
-    loadMissionData().then(setData, (e: Error) => setError(`Mission data failed to load: ${e.message}`));
-  }, []);
+    let live = true;
+    loadMissionData(siteId).then(
+      (d) => {
+        if (!live) return;
+        setData(d);
+        setError(null);
+      },
+      (e: Error) => live && setError(`Mission data failed to load: ${e.message}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [siteId]);
 
   const planKey = `${settings.scienceId}|${settings.policyId}|${settings.startLmst}|${settings.kSuit}|${settings.modelKey}|${settings.seed}|${draft?.stops.map((s) => s.id).join(",") ?? ""}`;
   useEffect(() => {
@@ -228,7 +242,8 @@ export function MissionProvider({ children }: { children: ReactNode }) {
 
   const measure = useCallback(
     (preset: MissionPreset): MissionPreset => {
-      const list = baseData ? presetStops(preset, baseData.stops) : null;
+      const sameSite = baseData?.site.id === (preset.siteId ?? DEFAULT_SITE);
+      const list = baseData && sameSite ? presetStops(preset, baseData.stops) : null;
       if (!baseData || !list) return preset;
       const end = planMission({ ...baseData, stops: list }, { ...settings, ...preset }).modes[preset.mode].end;
       return end ? { ...preset, distanceKm: Math.round(end.dist / 10) / 100, durationMin: Math.round(end.t) } : preset;
@@ -250,10 +265,10 @@ export function MissionProvider({ children }: { children: ReactNode }) {
   const resetPresets = useCallback(() => setPresets(MARS_MISSION_PRESETS), []);
 
   const saveAsPreset = useCallback((): MissionPreset | null => {
-    const end = planned?.result.modes[settings.mode].end;
-    if (!planned || !end) return null;
+    const end = current?.result.modes[settings.mode].end;
+    if (!current || !end) return null;
     const base = presets.find((p) => p.id === presetId) ?? DEFAULT_PRESET;
-    const list = planned.data.stops;
+    const list = current.data.stops;
     const custom = list.some((s) => s.dwellMin !== undefined || !baseData?.stops.some((b) => b.id === s.id));
     const preset: MissionPreset = {
       ...base,
@@ -276,11 +291,11 @@ export function MissionProvider({ children }: { children: ReactNode }) {
     setRouteSrc(preset);
     setStops(null);
     return preset;
-  }, [planned, settings, presets, presetId, baseData]);
+  }, [current, settings, presets, presetId, baseData]);
 
   const addStop = useCallback(
     (x: number, z: number, lat: number, lon: number): string | null => {
-      if (!baseData) return "Mission data is not loaded";
+      if (!baseData || baseData.site.id !== siteId) return "Mission data is not loaded";
       const g = baseData.grid;
       const r = Math.floor((z - g.z0) / g.cell[1]), c = Math.floor((x - g.x0) / g.cell[0]);
       if (r < 0 || c < 0 || r >= g.rows || c >= g.cols) return "That point is outside the planning terrain";
@@ -292,7 +307,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       });
       return null;
     },
-    [baseData, routeStops],
+    [baseData, routeStops, siteId],
   );
   const removeStop = useCallback(
     (index: number): string | null => {
@@ -324,10 +339,10 @@ export function MissionProvider({ children }: { children: ReactNode }) {
 
   const replanFromHere = useCallback(
     (kind: ReplanKind): { note: string } | { error: string } => {
-      const ev = planned?.result.modes[settings.mode];
-      if (!planned || !ev) return { error: "No route to replan" };
-      const { toLonLat } = siteGeo(planned.data);
-      const r = replanFrom(planned.data.stops, ev, evaT, kind, (x, z) => {
+      const ev = current?.result.modes[settings.mode];
+      if (!current || !ev) return { error: "No route to replan" };
+      const { toLonLat } = siteGeo(current.data);
+      const r = replanFrom(current.data.stops, ev, evaT, kind, (x, z) => {
         const [lon, lat] = toLonLat(x, z);
         return [lat, lon];
       });
@@ -335,7 +350,7 @@ export function MissionProvider({ children }: { children: ReactNode }) {
       setStops(r.stops);
       return { note: r.note };
     },
-    [planned, settings.mode, evaT],
+    [current, settings.mode, evaT],
   );
 
   const value = useMemo<MissionState>(
