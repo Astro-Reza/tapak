@@ -10,10 +10,8 @@ import { Fit } from "@/components/marswalk/fit";
 import { HoldButton } from "@/components/marswalk/hold-button";
 import { Icon } from "@/components/marswalk/icons";
 import {
-  EXTRA_LAYERS,
   LAYERS,
   LayerPanel,
-  type ExtraLayerId,
   type PanelLayer,
   type PanelOption,
   OrthoBasemap,
@@ -47,8 +45,10 @@ import type { LayerId } from "@/data/mission";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { loadHires, loadOrbitalLayers, ORTHO, type Hires, type OrbitalLayers } from "@/sim/load";
+import { loadHires, loadOrbitalLayers, type Hires, type OrbitalLayers } from "@/sim/load";
 import { MissionGate, PlanControls } from "@/sim/controls";
+import { RiskPanel } from "@/features/route-risk/risk-panel";
+import { usePreEvaAuto } from "@/features/auto-checklist/use-pre-eva-auto";
 import { useMission } from "@/sim/mission";
 import { arPackageFileName, buildArPackage } from "@/sim/ar-package";
 import {
@@ -120,8 +120,9 @@ export type EvaSlots = { left: ReactNode; right: ReactNode; overlay: ReactNode }
 
 export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const toast = useToast();
-  const { routeCommitted, commitRoute, done, toggle } = useStore();
-  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop } = useMission();
+  const { routeCommitted, commitRoute, toggle } = useStore();
+  const { data, result, ev, busy, link, settings, evaT, setEvaT, playing, setPlaying, addStop, removeStop, moveStop, presetId, presets, saveAsPreset } = useMission();
+  const preset = presets.find((p) => p.id === presetId);
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     if (!adding) return;
@@ -131,6 +132,8 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   }, [adding]);
 
   const view = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
+  const { auto, done: preDone } = usePreEvaAuto();
+  const dataSite = data!.site;
   const [orbital, setOrbital] = useState<OrbitalLayers | null>(null);
   const [orbitalError, setOrbitalError] = useState<string | null>(null);
   const [hires, setHires] = useState<Hires | null>(null);
@@ -139,11 +142,11 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadOrbitalLayers().then(
+    loadOrbitalLayers(dataSite).then(
       (o) => live && setOrbital(o),
       (e: Error) => live && setOrbitalError(e.message),
     );
-    loadHires().then(
+    loadHires(dataSite).then(
       (h) => live && setHires(h),
       (e: Error) => live && setHiresError(e.message),
     );
@@ -154,7 +157,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [dataSite]);
   const [nearOnly, setNearOnly] = useState(false);
   const [showNoGo, setShowNoGo] = useState(false);
   const [showShade, setShowShade] = useState(true);
@@ -245,7 +248,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
       } else if (on && (isGlobal(m.bounds) || (region && overlaps(m.bounds, region)))) fetchRaster(m).catch(quiet);
       else if (m.id === "ctx_dtm" && region && ppd > 200 && overlaps(m.bounds, region)) fetchRaster(m).catch(quiet);
     }
-    const site = sMetas[0];
+    const site = sMetas.find((m) => m.id === "site_dtm");
     if (site && region && ppd > 2000 && overlaps(site.bounds, region)) fetchRaster(site).catch(quiet);
   }, [catalog, sMetas, ctxOpacity, region, ppd, fullMola, fetchRaster]);
 
@@ -411,11 +414,10 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
           low: "—",
           high: "—",
           ramp: fallback?.ramp ?? "ramp-minerals",
-          note: orbitalError ? `Dataset failed to load · ${orbitalError}` : "Loading orbital layers",
+          note: !dataSite.orbital ? `Not available at ${dataSite.name} yet` : orbitalError ? `Dataset failed to load · ${orbitalError}` : "Loading orbital layers",
           opacity: opacity[id] ?? 0,
         };
   };
-  const isExtra = (id: string): id is ExtraLayerId => id in EXTRA_LAYERS;
   const panelLayers: PanelLayer[] = [
     ...PLAN_LAYERS.map((id) =>
       ORBITAL_BASE.includes(id)
@@ -436,17 +438,12 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
             opacity: opacity[id] ?? 0,
           },
     ),
-    ...added.map((id) =>
-      isExtra(id)
-        ? { id, ...EXTRA_LAYERS[id], note: "no dataset yet · nothing drawn", opacity: opacity[id] ?? LAYER_OPACITY }
-        : orbitalRow(id),
-    ),
+    ...added.map((id) => orbitalRow(id)),
     ...ctxRows,
   ];
   const addable = [
     ...metas.filter((m) => !(m.id in ctxOpacity)).map((m) => ({ id: `ctx:${m.id}`, name: m.name, unit: m.units })),
     ...(orbital?.layers ?? []).filter((l) => !ORBITAL_BASE.includes(l.id)).map((l) => ({ id: l.id, name: l.name, unit: l.unit })),
-    ...(Object.keys(EXTRA_LAYERS) as ExtraLayerId[]).map((id) => ({ id, name: EXTRA_LAYERS[id].name, unit: EXTRA_LAYERS[id].unit })),
   ].filter((l) => !added.includes(l.id));
   const panelOptions: PanelOption[] = [
     {
@@ -471,7 +468,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     { id: "grid", label: "Lat/lon grid", checked: showGrid, onChange: setShowGrid },
   ];
   const routeIndex = (i: number) => Math.round((i / Math.max(1, WAYPOINTS.length - 1)) * 8);
-  const drawn = [...PLAN_LAYERS, ...added.filter((id) => !(id in EXTRA_LAYERS))].filter((id) => (opacity[id] ?? 0) > 0);
+  const drawn = [...PLAN_LAYERS, ...added].filter((id) => (opacity[id] ?? 0) > 0);
   const drawnKey = drawn.join(",");
   const paints = useMemo(() => {
     const out: Record<string, { paint: Paint; frame: typeof gridBox }> = {};
@@ -497,7 +494,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
     size: DESIGN,
     content: (
       <>
-        <OrthoBasemap src={ORTHO} {...basemap} />
+        <OrthoBasemap src={data!.assets.ortho} {...basemap} />
         <div aria-hidden="true" className="absolute bg-canvas opacity-35" style={{ ...basemap }} />
         {drawn.map((id) => (paints[id] ? <RasterLayer key={id} paint={paints[id].paint} frame={paints[id].frame} opacity={opacity[id]} /> : null))}
         {showShade && hires && hiresBox ? <ShadeLayer src={hires.shadeUrl} frame={hiresBox} opacity={SHADE_OPACITY} /> : null}
@@ -643,7 +640,8 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
             <ChecklistPanel
               title="Pre-EVA checklist"
               blocks={PRE_EVA_BLOCKS}
-              done={done.pre}
+              done={preDone}
+              auto={auto}
               current
               signature
               onToggle={(id) => toggle("pre", id)}
@@ -652,7 +650,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
           <TabsContent value="route" className="flex min-h-0 flex-1 flex-col">
             <ScrollArea className="flex-1 min-h-0" fill aria-label="Route plan">
               <div className="flex flex-1 flex-col gap-lg px-lg py-xl">
-                <ScreenHeading title="Route plan" sub={PLAN.subtitle} />
+                <ScreenHeading title="Route plan" sub={preset ? `${preset.id} · ${preset.name} · ${PLAN.subtitle}` : PLAN.subtitle} />
                 <div data-tour="plan-stops" className="flex flex-col gap-md">
                 <Trace>
                   {WAYPOINTS.map((wp, i) => {
@@ -675,10 +673,29 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                             <div className="flex flex-col gap-sm">
                               <span>{wp.legNote}</span>
                               {i > 0 && i < WAYPOINTS.length - 1 ? (
+                                <div className="flex flex-wrap gap-sm">
+                                {([-1, 1] as const).map((by) => (
+                                  <Button
+                                    key={by}
+                                    size="control"
+                                    variant="secondary"
+                                    disabled={busy || (by < 0 ? i <= 1 : i >= WAYPOINTS.length - 2)}
+                                    aria-label={`Move ${wp.id} ${by < 0 ? "earlier" : "later"}`}
+                                    onClick={() => {
+                                      const err = moveStop(i, by);
+                                      if (err) return toast(err, { safety: true });
+                                      setSelected(`WP${i + 1 + by}`);
+                                      toast(`${wp.id} moved ${by < 0 ? "earlier" : "later"} · replanning`);
+                                    }}
+                                  >
+                                    {by < 0 ? "Move earlier" : "Move later"}
+                                  </Button>
+                                ))}
                                 <Button
                                   size="control"
                                   variant="secondary"
-                                  className="self-start text-danger"
+                                  className="text-danger"
+                                  disabled={busy}
                                   aria-label={`Delete ${wp.id}`}
                                   onClick={() => {
                                     const err = removeStop(i);
@@ -689,6 +706,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                                 >
                                   Delete {wp.id}
                                 </Button>
+                                </div>
                               ) : (
                                 <span className="t-caption text-fg-muted">
                                   {i === 0 ? "The start cannot be deleted" : "The return home follows the last stop"}
@@ -717,6 +735,7 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                 </Button>
                 {!view.ok ? <p role="alert" className="t-body-s text-danger">{view.error}</p> : null}
                 <PlanControls />
+                <RiskPanel />
                 <StatList className="rounded-sm bg-panel px-md py-sm">
                   {PLAN.summary.map((row) => (
                     <StatRow key={row.label} {...row} />
@@ -754,6 +773,18 @@ export function PlanScreenLoaded({ eva }: { eva?: EvaSlots } = {}) {
                 }}
               >
                 Export AR package
+              </Button>
+              <Button
+                size="control"
+                variant="secondary"
+                className="w-full"
+                disabled={!view.ok || busy}
+                onClick={() => {
+                  const saved = saveAsPreset();
+                  toast(saved ? `Saved as preset ${saved.id} · ${saved.name}` : "No route to save", saved ? undefined : { safety: true });
+                }}
+              >
+                Save as preset
               </Button>
             </div>
           </TabsContent>

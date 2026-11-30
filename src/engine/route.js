@@ -68,7 +68,7 @@ export function planLoop(g, stops, s = SUIT, edge = null) {
     const a = stops[k], b = stops[(k + 1) % stops.length];
     const p = findPath(g, a.xz, b.xz, s, edge);
     if (!p) return { error: `No route under ${s.maxSlopeDeg}° from ${a.id} to ${b.id}` };
-    if (k > 0) p[0].dwell = s.dwellMin;
+    if (k > 0) p[0].dwell = a.dwellMin ?? s.dwellMin;
     legs.push({ from: a.id, to: b.id, startIdx: path.length ? path.length - 1 : 0 });
     if (path.length) path[path.length - 1].dwell = p[0].dwell;
     path.push(...(path.length ? p.slice(1) : p));

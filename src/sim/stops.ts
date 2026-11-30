@@ -1,6 +1,7 @@
 import type { Evaluation } from "@/engine";
 
 export const stopName = (id: string) => {
+  if (/^TURN\d+$/.test(id)) return "Turn-back point";
   const [site, drive] = id.split("_");
   return drive ? `Site ${site} · drive ${drive}` : id;
 };

@@ -12,13 +12,14 @@ export interface Grid {
 }
 
 export interface Photo { id: string; sol: number; bearing: number; elev: number; url: string; full: string; credit: string }
-export interface Stop { id: string; xz: [number, number]; elev: number; lat: number; lon: number; sols: number[]; photos?: Photo[] }
+export interface Stop { id: string; xz: [number, number]; elev: number; lat: number; lon: number; sols: number[]; photos?: Photo[]; dwellMin?: number }
 
+export interface WeatherStat { median: number; min?: number; max?: number }
 export interface WeatherHour {
   lmst_hour: number;
-  air_K?: { median: number };
-  ground_K?: { median: number };
-  pressure_Pa?: { median: number };
+  air_K?: WeatherStat;
+  ground_K?: WeatherStat;
+  pressure_Pa?: WeatherStat;
 }
 
 export interface Suit {
@@ -34,6 +35,7 @@ export interface Suit {
   dwellMin: number;
   stationVO2: number;
   evaLimitMin: number;
+  gScale?: number;
 }
 
 export interface PathPoint { x: number; z: number; y: number; slope: number; sky: number; cell: number; dwell?: number }
@@ -71,6 +73,7 @@ export interface Evaluation {
   verdict: Verdict;
   maxFromStartKm: number;
   maxSlope: number;
+  risk?: Risk | null;
 }
 
 export interface ReturnField { cost: Float64Array; start: number }
@@ -89,11 +92,12 @@ export const DEFAULT_POLICY: PolicyId;
 export function suitFor(scienceId?: ScienceId, policyId?: PolicyId, extra?: Partial<Suit>): Suit;
 
 export interface MissionData { grid: Grid; stops: Stop[]; hourly: WeatherHour[]; refElev: number }
-export interface Env { hourly: WeatherHour[]; startLmst: number; refElev: number }
+export interface Env { hourly: WeatherHour[]; startLmst: number; refElev: number; wxQ?: number }
 export type ModelKey = "acsmScaled" | "pandolfSantee" | "minetti";
 export type Mode = "efficient" | "balanced" | "safest";
 export interface MissionOptions {
   scienceId?: ScienceId; policyId?: PolicyId; startLmst?: number; kSuit?: number; modelKey?: ModelKey; o2CapacityL?: number;
+  seed?: number; samples?: number;
 }
 export interface MissionResult {
   s: Suit;
@@ -101,6 +105,7 @@ export interface MissionResult {
   field: ReturnField;
   modes: Record<Mode, Evaluation>;
   policy: ProfileDef<PolicyParams>;
+  seed: number;
   planSlider(t: number): Evaluation;
 }
 export const MODES: Mode[];
@@ -109,9 +114,10 @@ export function verdictOf(reasons: string[], cautions: string[]): Verdict;
 
 export const SUIT: Suit;
 export const MARS_G: number;
+export const MARS_HOUR_MIN: number;
 export const RADIATION: { refUGyDay: number; refPressurePa: number; quality: number; phiMV: number; source: string };
 export function doseRate(pressurePa: number, sky?: number): number;
-export function weatherAt(hourly: WeatherHour[], lmst: number): { lmst: number; airK?: number; groundK?: number; pressurePa?: number };
+export function weatherAt(hourly: WeatherHour[], lmst: number, q?: number): { lmst: number; airK?: number; groundK?: number; pressurePa?: number };
 export function envAt(env: Env | null, t: number, y: number): { pressurePa: number; lmst?: number; airK?: number; groundK?: number };
 export function speedAt(slopeDeg: number, s?: Suit): number;
 export function stationLpm(s?: Suit): number;
@@ -178,3 +184,33 @@ export interface Sample {
 }
 export function sampleAt(prof: ProfileSample[], T: number, s?: Suit): Sample;
 export function walkBackMargin(grid: Grid, field: ReturnField, now: { x: number; z: number; o2: number }, s?: Suit): number;
+
+export type Failure = "walkback" | "evaLimit" | "daylight" | "distance";
+export interface Band { p10: number; p50: number; p90: number }
+export interface Risk {
+  n: number; seed: number; pGo: number; fail: Record<Failure, number>; top: Failure | null;
+  bands: { evaMin: Band; o2LeftL: Band; marginL: Band; doseMSv: Band };
+}
+export interface UncertaintySpec {
+  kSuitSigma: number; gravitySigma: number; suitKg: [number, number] | null; speedSigma: number; dwell: [number, number];
+  slopeBiasSigma: number; slopeSigma: number; weather: boolean;
+}
+export interface Draw { k: number; slopeBias: number; slopeSigma: number; dwellMul: number; wxQ: number; s: Suit }
+export const UNCERTAINTY: UncertaintySpec;
+export const NO_UNCERTAINTY: UncertaintySpec;
+export const SAMPLES: number;
+export const DEFAULT_SEED: number;
+export const P_GO_CAUTION: number;
+export const FAILURES: Failure[];
+export const FAILURE_TEXT: Record<Failure, string>;
+export interface RiskContext { s: Suit; env: Env | null; field: ReturnField; model: string | null; capKm: number | null; seed: number; n: number; spec: UncertaintySpec }
+export function evaluateUncertainty(ev: Evaluation, inputs: { s: Suit; env: Env | null; field: ReturnField; model?: string | null; distanceOk?: boolean },
+  opts?: { n?: number; seed?: number; spec?: UncertaintySpec }): Risk | null;
+export function riskContext(c: { s: Suit; env: Env | null; field: ReturnField; model: string | null; policyId?: PolicyId; opts: MissionOptions }): RiskContext;
+export function withRisk(ev: Evaluation, c: RiskContext): Evaluation;
+export function drawSample(spec: UncertaintySpec, s: Suit, seed: number, k: number): Draw;
+export function perturbPath(path: PathPoint[], d: Draw, seed: number): PathPoint[];
+export function percentile(sorted: ArrayLike<number>, q: number): number;
+export function riskCaution(risk: Risk | null): string | null;
+export function mulberry32(seed: number): () => number;
+export function hash32(...xs: number[]): number;

@@ -20,7 +20,6 @@ import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { calibrateKSuit, simulatePlayback, SIM } from "@/engine";
-import { ORTHO } from "@/sim/load";
 import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
 import { arrivalIndices, debriefLegs, fmtHM, fmtLmst, MARS_HOUR_MIN, planView } from "@/sim/view";
@@ -100,7 +99,7 @@ function DebriefLoaded() {
                     height={452}
                     className="size-full bg-canvas"
                   >
-                    <OrthoBasemap src={ORTHO} {...view.proj.basemap} />
+                    <OrthoBasemap src={data!.assets.ortho} {...view.proj.basemap} />
                     <MapDim opacity={0.35} />
                     <RouteOverlay width={818} height={452}>
                       <RouteLine points={view.route} variant="walked" delay={headerDelay()} />

@@ -394,7 +394,7 @@ export function CommsLinkScreen() {
   return (
     <>
       <div className="h-full" style={{ paddingBottom: PEEK }}>
-        <CommsPassesScreen />
+        <CommsPassesScreen globeActive={collapsed} />
       </div>
       <Drawer
         open

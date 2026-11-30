@@ -26,6 +26,7 @@ export default function MarsGlobe({
   siteOpen = false,
   onToggleSite,
   sitePanel,
+  active = true,
   className,
 }: {
   site: GlobeSite;
@@ -34,6 +35,7 @@ export default function MarsGlobe({
   siteOpen?: boolean;
   onToggleSite?: () => void;
   sitePanel?: ReactNode;
+  active?: boolean;
   className?: string;
 }) {
   const toast = useToast();
@@ -41,6 +43,8 @@ export default function MarsGlobe({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const siteRef = useRef<HTMLDivElement>(null);
   const relayRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const bracketRefs = useRef<(HTMLDivElement | null)[]>([]);
   const view = useRef<{ reset: () => void; zoom: (factor: number) => void } | null>(null);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(true);
@@ -51,6 +55,12 @@ export default function MarsGlobe({
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const wakeRef = useRef<() => void>(() => {});
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  useEffect(() => {
+    if (active) wakeRef.current();
+  }, [active]);
 
   const tracked = useMemo(() => {
     const list = relays.map((relay) => {
@@ -198,12 +208,12 @@ export default function MarsGlobe({
       };
       image.src = texture(file);
     };
-    load("8k_mars.jpg", roomy ? 8192 : 4096, (map) => {
+    load(roomy ? "8k_mars.jpg" : "4k_mars.jpg", roomy ? 8192 : 4096, (map) => {
       marsMaterial.map = map;
       marsMaterial.color.set(token("--text-primary"));
       marsMaterial.needsUpdate = true;
     });
-    load("8k_stars_milky_way.jpg", 4096, (map) => {
+    load("4k_stars_milky_way.jpg", 4096, (map) => {
       starsMaterial.map = map;
       starsMaterial.visible = true;
       starsMaterial.needsUpdate = true;
@@ -228,6 +238,11 @@ export default function MarsGlobe({
     let flying = false;
     let lastTime = performance.now();
     let simTimeS = 0;
+    let onScreen = true;
+    let bestShown = tracked.findIndex((item) => item.live);
+    const labelShown = tracked.map((item) =>
+      item.inView ? `${item.relay.name} · el ${Math.round(item.elevation)}°` : item.relay.name,
+    );
 
     const frame = () => {
       raf = 0;
@@ -266,24 +281,27 @@ export default function MarsGlobe({
             }
           }
 
-          const refEl = relayRefs.current[i];
-          if (refEl) {
-            const labelEl = refEl.querySelector<HTMLElement>(".relay-marker-label");
-            if (labelEl) {
-              labelEl.textContent = inView ? `${relays[i].name} · el ${Math.round(el)}°` : relays[i].name;
-            }
-            const bracketEl = refEl.querySelector<HTMLElement>(".relay-bracket");
-            if (bracketEl) {
-              bracketEl.style.display = i === bestIndex ? "block" : "none";
-            }
+          const label = inView ? `${relays[i].name} · el ${Math.round(el)}°` : relays[i].name;
+          const labelEl = labelRefs.current[i];
+          if (labelEl && labelShown[i] !== label) {
+            labelShown[i] = label;
+            labelEl.textContent = label;
           }
+        }
+
+        if (bestIndex !== bestShown) {
+          const was = bracketRefs.current[bestShown];
+          const now = bracketRefs.current[bestIndex];
+          if (was) was.style.display = "none";
+          if (now) now.style.display = "block";
+          bestShown = bestIndex;
         }
       }
 
       const moved = controls.update();
       render();
 
-      if (playingRef.current || moved || flying) {
+      if (moved || flying || (playingRef.current && activeRef.current && onScreen)) {
         raf = requestAnimationFrame(frame);
       }
     };
@@ -362,7 +380,7 @@ export default function MarsGlobe({
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = host;
       if (!width || !height) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, roomy ? 2 : 1.5));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       const half = Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2));
@@ -372,6 +390,11 @@ export default function MarsGlobe({
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
+    const sight = new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? true;
+      if (onScreen) wake();
+    });
+    sight.observe(host);
     camera.position.copy(home).setLength(VIEW.max);
     camera.lookAt(0, 0, 0);
     goal.distance = VIEW.max;
@@ -383,6 +406,7 @@ export default function MarsGlobe({
       disposed = true;
       view.current = null;
       observer.disconnect();
+      sight.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       cancelFlight();
       cancelAnimationFrame(raf);
@@ -422,11 +446,20 @@ export default function MarsGlobe({
               <span aria-hidden="true" className="flex size-[14px] shrink-0 items-center justify-center">
                 <span className="block size-[10px] -rotate-45 border border-canvas bg-link-high" />
               </span>
-              <span className="relay-marker-label">
+              <span
+                ref={(el) => {
+                  labelRefs.current[i] = el;
+                }}
+              >
                 {item.inView ? `${item.relay.name} · el ${Math.round(item.elevation)}°` : item.relay.name}
               </span>
             </Badge>
-            <div className="relay-bracket" style={{ display: item.live ? "block" : "none" }}>
+            <div
+              ref={(el) => {
+                bracketRefs.current[i] = el;
+              }}
+              style={{ display: item.live ? "block" : "none" }}
+            >
               <Brackets className="-top-[20px] -left-[20px] size-[40px]" />
             </div>
           </div>
@@ -442,7 +475,7 @@ export default function MarsGlobe({
         </div>
       </div>
 
-      <div className="absolute left-lg bottom-lg z-10 flex items-center gap-xs rounded-sm border border-line-subtle bg-top-bar/90 px-sm py-xs backdrop-blur-sm md:left-xl">
+      <div className="absolute left-lg bottom-lg z-10 flex items-center gap-xs rounded-sm border border-line-subtle bg-top-bar/90 px-sm py-xs md:left-xl">
         <Button
           variant="ghost"
           size="icon"

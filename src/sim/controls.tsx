@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -28,8 +28,14 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
+const MODE_OPTIONS: { value: Mode; label: string }[] = [
+  { value: "efficient", label: "Efficient" },
+  { value: "balanced", label: "Balanced" },
+  { value: "safest", label: "Safest" },
+];
+
 export function PlanControls() {
-  const { settings, update, busy, data, ev } = useMission();
+  const { settings, update, busy, data, ev, result } = useMission();
   const win = data ? windowOptions(data.hourly, ev?.end?.t ?? 217) : null;
   const hours = win?.opts.map((o) => o.hour) ?? [];
   const i = hours.indexOf(settings.startLmst);
@@ -39,16 +45,15 @@ export function PlanControls() {
       <Segmented<Mode>
         label="Route mode"
         value={settings.mode}
-        options={[
-          { value: "efficient", label: "Efficient" },
-          { value: "balanced", label: "Balanced" },
-          { value: "safest", label: "Safest" },
-        ]}
+        options={MODE_OPTIONS.map((o) => {
+          const p = result?.modes[o.value].risk?.pGo;
+          return p == null ? o : { ...o, label: `${o.label} · ${Math.round(p * 100)}%` };
+        })}
         onChange={(mode) => update({ mode })}
       />
       <div className="flex flex-col gap-xs">
         <p className="t-data-telemetry text-fg-muted">
-          EVA start · MEDA daylight window{win?.best != null ? ` · warmest ${fmtLmst(win.best)}` : ""}
+          EVA start · {data?.site.weatherInstrument ?? "MEDA"} daylight window{win?.best != null ? ` · warmest ${fmtLmst(win.best)}` : ""}
         </p>
         <div className="flex items-center gap-sm">
           <Button variant="secondary" aria-label="Earlier start" disabled={i <= 0} onClick={() => update({ startLmst: hours[i - 1] })}>
@@ -75,6 +80,6 @@ export function PlanControls() {
 export function MissionGate({ children }: { children: ReactNode }) {
   const { data, result, error } = useMission();
   if (error) return <p role="alert" className="p-xl t-body-m text-danger">{error}</p>;
-  if (!data || !result) return <p role="status" className="p-xl t-body-m text-fg-secondary">Loading Jezero terrain and planning the route…</p>;
-  return <>{children}</>;
+  if (!data || !result) return <p role="status" className="p-xl t-body-m text-fg-secondary">Loading the site terrain and planning the route…</p>;
+  return <Fragment key={data.site.id}>{children}</Fragment>;
 }

@@ -1,64 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { HazardAlert } from "@/components/marswalk/alerts";
-import { LogLine, MetricTile, ScreenHeading, StatList, StatRow, type LogLevel } from "@/components/marswalk/primitives";
-import { PLAN } from "@/data/mission";
+import { useToast } from "@/components/marswalk/toaster";
+import { LogLine, MetricTile, ScreenHeading, StatList, StatRow } from "@/components/marswalk/primitives";
 import { MissionGate } from "@/sim/controls";
 import { useMission } from "@/sim/mission";
+import { linkBars, type LinkBars } from "@/sim/suit-model";
 import { evaView, fmtHM, planView } from "@/sim/view";
 import { motionMs, stagger } from "@/lib/motion";
 import { PlanScreenLoaded, ROUTE_BOX } from "./plan";
 
-function SignalBars({ seed }: { seed: number }) {
-  const [level, setLevel] = useState(4 - (seed % 2));
-  useEffect(() => {
-    const id = window.setInterval(() => setLevel((v) => Math.max(1, Math.min(4, v + Math.floor(Math.random() * 3) - 1))), 1500 + seed * 400);
-    return () => window.clearInterval(id);
-  }, [seed]);
-  const tone = level >= 3 ? "bg-safe" : level === 2 ? "bg-caution" : "bg-danger";
+function SignalBars({ bars, label }: LinkBars) {
+  const tone = bars >= 3 ? "bg-safe" : bars === 2 ? "bg-caution" : "bg-danger";
   return (
-    <span role="img" aria-label={`Signal ${level} of 4`} className="flex h-[18px] shrink-0 items-end gap-[3px]">
+    <span role="img" aria-label={`Signal ${bars} of 4 · ${label}`} title={label} className="flex h-[18px] shrink-0 items-end gap-[3px]">
       {[1, 2, 3, 4].map((b) => (
-        <span key={b} className={`w-[4px] rounded-[1px] transition-colors ${b <= level ? tone : "bg-line-subtle"}`} style={{ height: 4 + b * 3.5 }} />
+        <span key={b} className={`w-[4px] rounded-[1px] transition-colors ${b <= bars ? tone : "bg-line-subtle"}`} style={{ height: 4 + b * 3.5 }} />
       ))}
     </span>
   );
-}
-
-function useSimulatedHeartRate(start: number) {
-  const [bpm, setBpm] = useState(start);
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setBpm((v) => Math.max(88, Math.min(96, v + (Math.random() < 0.5 ? -1 : 1))));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return bpm;
-}
-
-const FEED: { level: LogLevel; message: string }[] = [
-  { level: "info", message: "Tablet–HUD mesh heartbeat ok" },
-  { level: "info", message: "Suit telemetry frame received" },
-  { level: "info", message: "Pressure and temperature sampled" },
-  { level: "warn", message: "Uplink margin dipped, retrying" },
-  { level: "info", message: "Dose rate logged" },
-  { level: "info", message: "Position fix updated" },
-];
-
-function useSimulatedLog() {
-  const [lines, setLines] = useState<{ time: string; level: LogLevel; message: string }[]>([]);
-  useEffect(() => {
-    let n = 0;
-    const id = window.setInterval(() => {
-      const time = new Date().toLocaleTimeString("en-GB");
-      setLines((v) => [{ time, ...FEED[n++ % FEED.length] }, ...v].slice(0, 8));
-    }, 3000);
-    return () => window.clearInterval(id);
-  }, []);
-  return lines;
 }
 
 export function EvaMapScreen() {
@@ -70,14 +33,18 @@ export function EvaMapScreen() {
 }
 
 function EvaMapLoaded() {
-  const heartRate = useSimulatedHeartRate(92);
-  const live = useSimulatedLog();
   const group = motionMs("stagger-group");
-  const { data, result, ev, evaT, setEvaT, playing, setPlaying } = useMission();
-  const view = useMemo(() => {
-    const proj = planView(data!, result!, ev!, ROUTE_BOX).proj;
-    return evaView(data!, result!, ev!, evaT, ROUTE_BOX, proj);
-  }, [data, result, ev, evaT]);
+  const { data, result, ev, evaT, setEvaT, playing, setPlaying, busy, replanFromHere, link } = useMission();
+  const signal = linkBars(link.relayOnline, link.suit ? (Date.now() - link.suit.at) / 1000 : null, link.delayS);
+  const toast = useToast();
+  const replan = (kind: "return" | "skip") => {
+    const r = replanFromHere(kind);
+    if ("error" in r) return toast(r.error);
+    toast(r.note, kind === "return" ? { safety: true } : undefined);
+  };
+  const plan = useMemo(() => planView(data!, result!, ev!, ROUTE_BOX), [data, result, ev]);
+  const view = useMemo(() => evaView(data!, result!, ev!, evaT, ROUTE_BOX, plan.proj), [data, result, ev, evaT, plan]);
+  const hazard = plan.hazard;
   if (!view || !ev?.end) return <p role="alert" className="p-xl t-body-m text-danger">No route: {ev?.error ?? "plan first"}</p>;
   const end = ev.end;
   const s = result!.s;
@@ -101,6 +68,14 @@ function EvaMapLoaded() {
           </Button>
           <Button variant="secondary" aria-label="Forward 10 minutes" onClick={() => setEvaT(Math.min(end.t, evaT + 10))}>
             +10
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-sm" role="group" aria-label="Replan from here">
+          <Button variant="secondary" className="text-danger" disabled={busy} onClick={() => replan("return")}>
+            Return now
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => replan("skip")}>
+            Skip next stop
           </Button>
         </div>
         {view.st.level !== "nominal" ? (
@@ -136,14 +111,14 @@ function EvaMapLoaded() {
         <div className="flex flex-col gap-xs">
           <div className="flex items-center gap-sm">
             <p className="min-w-px flex-1 t-label-m text-fg">Tablet — HUD</p>
-            <SignalBars seed={0} />
+            <SignalBars {...signal} />
           </div>
+          <p className="t-caption text-fg-muted">{signal.label}</p>
           {view.position ? <p className="t-data-telemetry text-fg-secondary">{`${view.position.lat} · ${view.position.lon}`}</p> : null}
         </div>
         <Card className="-mx-lg shrink-0 rounded-none border-x-0 bg-raised">
-          <CardHeader title="Telemetry" meta="simulated · no suit link" delay={group} />
+          <CardHeader title="Telemetry" meta={link.suit ? "modelled · suit position live" : "modelled from the plan"} delay={group} />
           <StatList className="px-md py-sm">
-            <StatRow label="Heart rate" value={String(heartRate)} unit="bpm" />
             {view.telemetry.map((row) => (
               <StatRow key={row.label} {...row} />
             ))}
@@ -152,7 +127,7 @@ function EvaMapLoaded() {
         <section className="flex flex-col gap-xs xl:min-h-px xl:flex-1 xl:overflow-hidden">
           <h2 className="t-data-telemetry text-fg-muted">System log</h2>
           <ul className="flex flex-col gap-xs">
-            {[...live, ...view.log].slice(0, 8).map((line) => (
+            {view.log.map((line) => (
               <LogLine key={`${line.time}-${line.message}`} {...line} />
             ))}
           </ul>
@@ -160,14 +135,14 @@ function EvaMapLoaded() {
       </aside>
       </ScrollArea>
         ),
-        overlay: (
+        overlay: hazard ? (
           <div
             data-tour="hazard-card"
             className="xl:absolute xl:top-xl xl:left-xl xl:z-20 xl:w-[min(420px,calc(100%_-_32px))] pointer-events-auto"
           >
-            <HazardAlert title={PLAN.hazard.title} body={PLAN.hazard.body} action={PLAN.hazard.action} />
+            <HazardAlert title={hazard.title} body={hazard.body} action={hazard.action} />
           </div>
-        ),
+        ) : null,
       }}
     />
   );

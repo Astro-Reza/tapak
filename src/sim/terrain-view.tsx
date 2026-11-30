@@ -5,7 +5,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ProfileSample } from "@/engine";
 import type { CameraPose } from "@/features/fov/camera-rig";
-import { TERRAIN_GLB } from "./load";
 
 export const FOV_H = 70;
 const vFov = (aspect: number) => (2 * Math.atan(Math.tan((FOV_H * Math.PI) / 360) / aspect) * 180) / Math.PI;
@@ -18,11 +17,13 @@ export type TerrainApi = {
 };
 
 export function TerrainView({
+  src,
   route,
   heightAt,
   onReady,
   className,
 }: {
+  src: string;
   route: ProfileSample[];
   heightAt: (x: number, z: number) => number;
   onReady: (api: TerrainApi | null) => void;
@@ -109,7 +110,7 @@ export function TerrainView({
     const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
     new GLTFLoader()
       .setDRACOLoader(draco)
-      .loadAsync(TERRAIN_GLB)
+      .loadAsync(src)
       .then((gltf) => {
         if (disposed) return;
         let terrain: THREE.Mesh | null = null;
@@ -143,7 +144,7 @@ export function TerrainView({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [src]);
 
   useEffect(() => {
     if (ready) setRouteRef.current?.(route);

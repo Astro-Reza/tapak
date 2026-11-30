@@ -7,7 +7,8 @@ import { useMission } from "./mission";
 import { fmtLmst, MARS_HOUR_MIN } from "./view";
 
 export function MissionTopBar({ route, fallback, onHelp, ...rest }: Omit<ComponentProps<typeof TopBar>, "clock"> & { route: Route; fallback: string }) {
-  const { settings, ev, evaT, link } = useMission();
+  const { settings, ev, evaT, link, presetId, presets } = useMission();
+  const preset = presets.find((p) => p.id === presetId);
   let tourReplay: (() => void) | undefined;
   try {
     const tour = useTour();
@@ -29,5 +30,5 @@ export function MissionTopBar({ route, fallback, onHelp, ...rest }: Omit<Compone
   const suit = !s ? undefined
     : Date.now() - s.at > 6000 + link.delayS * 1000 ? "Suit link lost"
     : `Suit live · ${s.km.toFixed(2)} km${s.counts ? "" : ` · paused (${s.tracking})`}`;
-  return <TopBar route={route} clock={clock} suit={suit} onHelp={handleHelp} {...rest} />;
+  return <TopBar route={route} clock={clock} suit={suit} mission={preset ? { id: preset.id, site: preset.site, sol: preset.sol } : undefined} onHelp={handleHelp} {...rest} />;
 }

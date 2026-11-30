@@ -17,11 +17,16 @@ import { Brackets } from "./primitives";
 
 const MAX_STAGGER = 10;
 
+export type AutoMark = { state: "pass" | "fail" | "review"; note: string };
+const AUTO_TONE = { pass: "text-safe", fail: "text-danger", review: "text-caution" } as const;
+const AUTO_LABEL = { pass: "Auto check passed", fail: "Auto check failed", review: "Needs crew sign-off" } as const;
+
 function ChecklistRow({
   item,
   done,
   active,
   signature,
+  auto,
   onToggle,
   style,
 }: {
@@ -29,9 +34,11 @@ function ChecklistRow({
   done: boolean;
   active: boolean;
   signature: boolean;
+  auto?: AutoMark;
   onToggle: () => void;
   style?: CSSProperties;
 }) {
+  const locked = auto !== undefined && auto.state !== "review";
   const id = `check-${item.id}`;
   const side = item.owner ?? item.tag;
   return (
@@ -42,11 +49,16 @@ function ChecklistRow({
       )}
       style={style}
     >
-      <Checkbox id={id} checked={done} active={active} onCheckedChange={onToggle} className="mt-[2px]" />
-      <label htmlFor={id} className="flex min-w-px flex-1 cursor-pointer flex-col gap-xs">
+      <Checkbox id={id} checked={done} active={active} disabled={locked} onCheckedChange={onToggle} className="mt-[2px]" />
+      <label htmlFor={id} className={cn("flex min-w-px flex-1 flex-col gap-xs", locked ? "cursor-default" : "cursor-pointer")}>
         <span className={cn("t-body-m", done ? "text-fg-secondary" : "text-fg")}>{item.title}</span>
         {item.detail ? (
           <span className={cn("t-body-s", done ? "text-fg-muted" : "text-fg-secondary")}>{item.detail}</span>
+        ) : null}
+        {auto ? (
+          <span className={cn("t-data-telemetry", AUTO_TONE[auto.state])}>
+            {AUTO_LABEL[auto.state]} · {auto.note}
+          </span>
         ) : null}
       </label>
       {side || item.codes.length ? (
@@ -81,6 +93,7 @@ export function ChecklistPanel({
   delay = 0,
   header,
   emptyText,
+  auto,
 }: {
   title: string;
   blocks: ChecklistBlock[];
@@ -93,6 +106,7 @@ export function ChecklistPanel({
   delay?: number;
   header?: (meta: string) => ReactNode;
   emptyText?: string;
+  auto?: Record<string, AutoMark>;
 }) {
   const { done: count, total } = progressOf(flattenBlocks(blocks), done);
   const activeId = current ? nextOpenItem(blocks, done)?.id : undefined;
@@ -143,6 +157,7 @@ export function ChecklistPanel({
                       done={done.has(item.id)}
                       active={item.id === activeId}
                       signature={signature}
+                      auto={auto?.[item.id]}
                       onToggle={() => onToggle(item.id)}
                       style={stagger(i, delay + headerDelay())}
                     />
