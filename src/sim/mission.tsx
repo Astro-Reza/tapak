@@ -17,7 +17,7 @@ import {
   type Stop,
 } from "@/engine";
 import { DEFAULT_PRESET_ID, MARS_MISSION_PRESETS, type MissionPreset } from "@/data/mission-presets";
-import { nextPresetId, parsePresets, PRESETS_KEY } from "./presets";
+import { nextPresetId, parsePresets, PRESETS_KEY, withBuiltinRoutes } from "./presets";
 import { buildArPackage } from "./ar-package";
 import { loadMissionData, type LoadedData } from "./load";
 import { nextStopId } from "./stop-id";
@@ -90,7 +90,8 @@ function presetStops(preset: MissionPreset, base: Stop[]): Stop[] | null {
 
 function readPresets(): MissionPreset[] {
   try {
-    return parsePresets(window.localStorage.getItem(PRESETS_KEY)) ?? MARS_MISSION_PRESETS;
+    const saved = parsePresets(window.localStorage.getItem(PRESETS_KEY));
+    return saved ? withBuiltinRoutes(saved, MARS_MISSION_PRESETS) : MARS_MISSION_PRESETS;
   } catch {
     return MARS_MISSION_PRESETS;
   }
