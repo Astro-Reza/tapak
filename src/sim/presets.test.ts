@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { MARS_MISSION_PRESETS, type MissionPreset } from "../data/mission-presets.ts";
-import { nextPresetId, parsePresets, withBuiltinRoutes } from "./presets.ts";
+import { nextPresetId, parsePresets, restorePresets, withBuiltinRoutes } from "./presets.ts";
 
 test("built-in presets round-trip through storage", () => {
   assert.deepEqual(parsePresets(JSON.stringify(MARS_MISSION_PRESETS)), MARS_MISSION_PRESETS);
@@ -48,4 +48,21 @@ test("presets saved before routes diverged pick up their built-in route", () => 
 test("a built-in preset that already has its route is left alone", () => {
   const list = withBuiltinRoutes(MARS_MISSION_PRESETS, MARS_MISSION_PRESETS);
   list.forEach((p, i) => assert.equal(p, MARS_MISSION_PRESETS[i]));
+});
+
+test("a preset at another site keeps its site through storage, an unknown site is rejected", () => {
+  const gale = MARS_MISSION_PRESETS.find((p) => p.siteId === "gale")!;
+  assert.deepEqual(parsePresets(JSON.stringify([gale])), [gale]);
+  assert.equal(parsePresets(JSON.stringify([{ ...gale, siteId: "olympus" }])), null);
+});
+
+test("presets saved under the old key gain the new built-ins once", () => {
+  const mine = { ...MARS_MISSION_PRESETS[0], id: "EVA-13" };
+  const old = [MARS_MISSION_PRESETS[0], mine];
+  const restored = restorePresets(null, JSON.stringify(old), MARS_MISSION_PRESETS);
+  assert.deepEqual(restored.slice(0, 2), old);
+  assert.deepEqual(restored.slice(2).map((p) => p.id), MARS_MISSION_PRESETS.slice(1).map((p) => p.id));
+  const current = JSON.stringify(restored.filter((p) => p.siteId !== "gale"));
+  assert.ok(restorePresets(current, JSON.stringify(old), MARS_MISSION_PRESETS).every((p) => p.siteId !== "gale"));
+  assert.equal(restorePresets(null, null, MARS_MISSION_PRESETS), MARS_MISSION_PRESETS);
 });

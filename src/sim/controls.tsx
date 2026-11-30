@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -53,7 +53,7 @@ export function PlanControls() {
       />
       <div className="flex flex-col gap-xs">
         <p className="t-data-telemetry text-fg-muted">
-          EVA start · MEDA daylight window{win?.best != null ? ` · warmest ${fmtLmst(win.best)}` : ""}
+          EVA start · {data?.site.weatherInstrument ?? "MEDA"} daylight window{win?.best != null ? ` · warmest ${fmtLmst(win.best)}` : ""}
         </p>
         <div className="flex items-center gap-sm">
           <Button variant="secondary" aria-label="Earlier start" disabled={i <= 0} onClick={() => update({ startLmst: hours[i - 1] })}>
@@ -80,6 +80,6 @@ export function PlanControls() {
 export function MissionGate({ children }: { children: ReactNode }) {
   const { data, result, error } = useMission();
   if (error) return <p role="alert" className="p-xl t-body-m text-danger">{error}</p>;
-  if (!data || !result) return <p role="status" className="p-xl t-body-m text-fg-secondary">Loading Jezero terrain and planning the route…</p>;
-  return <>{children}</>;
+  if (!data || !result) return <p role="status" className="p-xl t-body-m text-fg-secondary">Loading the site terrain and planning the route…</p>;
+  return <Fragment key={data.site.id}>{children}</Fragment>;
 }

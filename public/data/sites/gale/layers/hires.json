@@ -1,0 +1,23 @@
+{
+ "source": "USGS MSL Gale merged HiRISE DEM mosaic, 1 m (v3)",
+ "grid": {
+  "rows": 2000,
+  "cols": 2000,
+  "cell": [
+   0.9966,
+   1.0
+  ],
+  "x0": -996.6023385689004,
+  "z0": -1000
+ },
+ "slope": {
+  "file": "hires-slope.png",
+  "step": 0.25,
+  "nodata": 255
+ },
+ "shade": {
+  "file": "hires-shade.jpg",
+  "azimuth": 315,
+  "altitude": 45
+ }
+}

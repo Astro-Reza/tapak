@@ -1,6 +1,8 @@
 import type { MissionPreset, PresetStop } from "@/data/mission-presets";
+import { isSiteId } from "../data/sites.ts";
 
-export const PRESETS_KEY = "marswalk.presets.v1";
+export const PRESETS_KEY = "marswalk.presets.v2";
+export const LEGACY_PRESETS_KEY = "marswalk.presets.v1";
 
 const MODES = new Set(["efficient", "balanced", "safest"]);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -25,6 +27,7 @@ function parsePreset(v: unknown): MissionPreset | null {
   if (!isNum(p.sol) || !isNum(p.startLmst) || !isNum(p.distanceKm) || !isNum(p.durationMin)) return null;
   if (!Array.isArray(p.stopIds) || !p.stopIds.every(isStr)) return null;
   if (p.status !== "Ready" && p.status !== "Planned") return null;
+  if (p.siteId !== undefined && !isSiteId(p.siteId)) return null;
   const tags = Array.isArray(p.tags) ? p.tags.filter(isStr) : [];
   let stops: PresetStop[] | undefined;
   if (p.stops !== undefined) {
@@ -63,4 +66,13 @@ export function withBuiltinRoutes(list: MissionPreset[], builtins: MissionPreset
     if (!b?.stops || p.stops) return p;
     return { ...p, stopIds: b.stopIds, stops: b.stops, distanceKm: b.distanceKm, durationMin: b.durationMin };
   });
+}
+
+export function restorePresets(current: string | null, legacy: string | null, builtins: MissionPreset[]): MissionPreset[] {
+  const saved = parsePresets(current);
+  if (saved) return withBuiltinRoutes(saved, builtins);
+  const old = parsePresets(legacy);
+  if (!old) return builtins;
+  const ids = new Set(old.map((p) => p.id));
+  return [...withBuiltinRoutes(old, builtins), ...builtins.filter((b) => !ids.has(b.id))];
 }

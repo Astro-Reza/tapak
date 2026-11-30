@@ -1,0 +1,1990 @@
+{
+ "source": "Curiosity REMS daily extremes (CAB/NASA REMS archive, via the Kaggle mirror), spread over 24 h with the Perseverance MEDA diurnal shape (modelled hourly curve)",
+ "credit": "NASA/JPL-Caltech/CAB(CSIC-INTA)",
+ "sols": [
+  1726,
+  1781,
+  1812,
+  1813,
+  1887,
+  1888,
+  1985,
+  2012,
+  2013,
+  2051,
+  2161,
+  2162
+ ],
+ "hourly": [
+  {
+   "lmst_hour": 0,
+   "air_K": {
+    "median": 216.64,
+    "min": 211.87,
+    "max": 229.58,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 202.75,
+    "min": 198.13,
+    "max": 211.07,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 844.24,
+    "min": 719.03,
+    "max": 891.0,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 1,
+   "air_K": {
+    "median": 211.69,
+    "min": 206.78,
+    "max": 225.03,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 201.25,
+    "min": 196.91,
+    "max": 209.61,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 847.04,
+    "min": 721.42,
+    "max": 893.95,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 2,
+   "air_K": {
+    "median": 205.32,
+    "min": 199.21,
+    "max": 218.86,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 200.02,
+    "min": 195.9,
+    "max": 208.42,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 842.77,
+    "min": 717.79,
+    "max": 889.45,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 3,
+   "air_K": {
+    "median": 201.78,
+    "min": 195.0,
+    "max": 215.43,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 198.77,
+    "min": 194.88,
+    "max": 207.2,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 840.43,
+    "min": 715.79,
+    "max": 886.98,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 4,
+   "air_K": {
+    "median": 198.59,
+    "min": 191.19,
+    "max": 212.32,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 197.62,
+    "min": 193.94,
+    "max": 206.09,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 840.98,
+    "min": 716.26,
+    "max": 887.56,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 5,
+   "air_K": {
+    "median": 193.22,
+    "min": 184.81,
+    "max": 207.13,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 196.65,
+    "min": 193.15,
+    "max": 205.15,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 840.92,
+    "min": 716.22,
+    "max": 887.51,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 6,
+   "air_K": {
+    "median": 190.32,
+    "min": 181.35,
+    "max": 204.32,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 197.12,
+    "min": 193.53,
+    "max": 205.6,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 841.72,
+    "min": 716.89,
+    "max": 888.34,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 7,
+   "air_K": {
+    "median": 190.15,
+    "min": 181.15,
+    "max": 204.15,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 202.31,
+    "min": 197.77,
+    "max": 210.64,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 846.65,
+    "min": 721.09,
+    "max": 893.54,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 8,
+   "air_K": {
+    "median": 200.07,
+    "min": 192.96,
+    "max": 213.77,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 210.31,
+    "min": 204.29,
+    "max": 218.39,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 852.96,
+    "min": 726.47,
+    "max": 900.21,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 9,
+   "air_K": {
+    "median": 209.7,
+    "min": 204.42,
+    "max": 223.1,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 226.18,
+    "min": 217.22,
+    "max": 234.85,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 848.12,
+    "min": 722.34,
+    "max": 895.09,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 10,
+   "air_K": {
+    "median": 223.89,
+    "min": 218.25,
+    "max": 236.06,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 239.94,
+    "min": 228.44,
+    "max": 250.1,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 840.17,
+    "min": 715.58,
+    "max": 886.71,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 11,
+   "air_K": {
+    "median": 231.59,
+    "min": 224.94,
+    "max": 242.93,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 252.12,
+    "min": 238.55,
+    "max": 263.82,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 836.25,
+    "min": 712.23,
+    "max": 882.57,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 12,
+   "air_K": {
+    "median": 245.43,
+    "min": 236.64,
+    "max": 255.21,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 257.66,
+    "min": 243.22,
+    "max": 270.17,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 837.66,
+    "min": 713.44,
+    "max": 884.07,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 13,
+   "air_K": {
+    "median": 256.19,
+    "min": 245.56,
+    "max": 266.21,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 261.15,
+    "min": 246.15,
+    "max": 274.15,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 838.4,
+    "min": 714.06,
+    "max": 884.83,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 14,
+   "air_K": {
+    "median": 267.55,
+    "min": 254.99,
+    "max": 277.85,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 259.45,
+    "min": 244.72,
+    "max": 272.21,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 835.11,
+    "min": 711.26,
+    "max": 881.37,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 15,
+   "air_K": {
+    "median": 272.53,
+    "min": 259.51,
+    "max": 283.43,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 255.41,
+    "min": 241.32,
+    "max": 267.59,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 831.22,
+    "min": 707.95,
+    "max": 877.26,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 16,
+   "air_K": {
+    "median": 277.65,
+    "min": 264.15,
+    "max": 289.15,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 246.84,
+    "min": 234.11,
+    "max": 257.8,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 828.88,
+    "min": 705.96,
+    "max": 874.8,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 17,
+   "air_K": {
+    "median": 264.62,
+    "min": 252.53,
+    "max": 274.82,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 238.14,
+    "min": 226.98,
+    "max": 248.11,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 828.53,
+    "min": 705.66,
+    "max": 874.42,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 18,
+   "air_K": {
+    "median": 247.67,
+    "min": 238.5,
+    "max": 257.5,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 226.03,
+    "min": 217.1,
+    "max": 234.69,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 827.76,
+    "min": 705.01,
+    "max": 873.62,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 19,
+   "air_K": {
+    "median": 239.26,
+    "min": 231.54,
+    "max": 249.69,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 214.24,
+    "min": 207.49,
+    "max": 222.19,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 832.87,
+    "min": 709.35,
+    "max": 879.0,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 20,
+   "air_K": {
+    "median": 234.56,
+    "min": 227.53,
+    "max": 245.57,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 208.74,
+    "min": 203.0,
+    "max": 216.86,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 844.18,
+    "min": 718.99,
+    "max": 890.95,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 21,
+   "air_K": {
+    "median": 232.35,
+    "min": 225.61,
+    "max": 243.61,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 204.97,
+    "min": 199.93,
+    "max": 213.21,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 845.32,
+    "min": 719.95,
+    "max": 892.14,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 22,
+   "air_K": {
+    "median": 224.68,
+    "min": 218.93,
+    "max": 236.76,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 202.04,
+    "min": 197.55,
+    "max": 210.38,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 837.54,
+    "min": 713.33,
+    "max": 883.93,
+    "n_sols": 12
+   }
+  },
+  {
+   "lmst_hour": 23,
+   "air_K": {
+    "median": 219.19,
+    "min": 214.15,
+    "max": 231.86,
+    "n_sols": 12
+   },
+   "ground_K": {
+    "median": 199.61,
+    "min": 195.56,
+    "max": 208.01,
+    "n_sols": 12
+   },
+   "pressure_Pa": {
+    "median": 838.26,
+    "min": 713.95,
+    "max": 884.69,
+    "n_sols": 12
+   }
+  }
+ ],
+ "per_sol": {
+  "1726": {
+   "0": {
+    "air_K": 212.37,
+    "ground_K": 202.69,
+    "pressure_Pa": 859.82
+   },
+   "1": {
+    "air_K": 206.78,
+    "ground_K": 201.33,
+    "pressure_Pa": 862.68
+   },
+   "2": {
+    "air_K": 199.21,
+    "ground_K": 200.21,
+    "pressure_Pa": 858.33
+   },
+   "3": {
+    "air_K": 195.0,
+    "ground_K": 199.07,
+    "pressure_Pa": 855.95
+   },
+   "4": {
+    "air_K": 191.19,
+    "ground_K": 198.03,
+    "pressure_Pa": 856.5
+   },
+   "5": {
+    "air_K": 184.81,
+    "ground_K": 197.15,
+    "pressure_Pa": 856.45
+   },
+   "6": {
+    "air_K": 181.35,
+    "ground_K": 197.57,
+    "pressure_Pa": 857.26
+   },
+   "7": {
+    "air_K": 181.15,
+    "ground_K": 202.29,
+    "pressure_Pa": 862.28
+   },
+   "8": {
+    "air_K": 192.96,
+    "ground_K": 209.55,
+    "pressure_Pa": 868.71
+   },
+   "9": {
+    "air_K": 204.42,
+    "ground_K": 223.95,
+    "pressure_Pa": 863.77
+   },
+   "10": {
+    "air_K": 220.33,
+    "ground_K": 236.44,
+    "pressure_Pa": 855.69
+   },
+   "11": {
+    "air_K": 228.76,
+    "ground_K": 247.69,
+    "pressure_Pa": 851.69
+   },
+   "12": {
+    "air_K": 243.5,
+    "ground_K": 252.89,
+    "pressure_Pa": 853.13
+   },
+   "13": {
+    "air_K": 254.73,
+    "ground_K": 256.15,
+    "pressure_Pa": 853.88
+   },
+   "14": {
+    "air_K": 266.62,
+    "ground_K": 254.56,
+    "pressure_Pa": 850.53
+   },
+   "15": {
+    "air_K": 272.31,
+    "ground_K": 250.77,
+    "pressure_Pa": 846.57
+   },
+   "16": {
+    "air_K": 278.15,
+    "ground_K": 242.75,
+    "pressure_Pa": 844.19
+   },
+   "17": {
+    "air_K": 263.52,
+    "ground_K": 234.81,
+    "pressure_Pa": 843.83
+   },
+   "18": {
+    "air_K": 245.83,
+    "ground_K": 223.81,
+    "pressure_Pa": 843.05
+   },
+   "19": {
+    "air_K": 237.07,
+    "ground_K": 213.11,
+    "pressure_Pa": 848.25
+   },
+   "20": {
+    "air_K": 232.01,
+    "ground_K": 208.12,
+    "pressure_Pa": 859.77
+   },
+   "21": {
+    "air_K": 229.6,
+    "ground_K": 204.7,
+    "pressure_Pa": 860.92
+   },
+   "22": {
+    "air_K": 221.19,
+    "ground_K": 202.04,
+    "pressure_Pa": 853.0
+   },
+   "23": {
+    "air_K": 215.17,
+    "ground_K": 199.83,
+    "pressure_Pa": 853.74
+   }
+  },
+  "1781": {
+   "0": {
+    "air_K": 214.48,
+    "ground_K": 200.41,
+    "pressure_Pa": 883.96
+   },
+   "1": {
+    "air_K": 209.41,
+    "ground_K": 199.12,
+    "pressure_Pa": 886.89
+   },
+   "2": {
+    "air_K": 202.54,
+    "ground_K": 198.05,
+    "pressure_Pa": 882.42
+   },
+   "3": {
+    "air_K": 198.71,
+    "ground_K": 196.98,
+    "pressure_Pa": 879.98
+   },
+   "4": {
+    "air_K": 195.25,
+    "ground_K": 195.98,
+    "pressure_Pa": 880.55
+   },
+   "5": {
+    "air_K": 189.47,
+    "ground_K": 195.15,
+    "pressure_Pa": 880.5
+   },
+   "6": {
+    "air_K": 186.33,
+    "ground_K": 195.55,
+    "pressure_Pa": 881.32
+   },
+   "7": {
+    "air_K": 186.15,
+    "ground_K": 200.03,
+    "pressure_Pa": 886.48
+   },
+   "8": {
+    "air_K": 196.87,
+    "ground_K": 206.92,
+    "pressure_Pa": 893.09
+   },
+   "9": {
+    "air_K": 207.26,
+    "ground_K": 220.59,
+    "pressure_Pa": 888.02
+   },
+   "10": {
+    "air_K": 221.69,
+    "ground_K": 232.44,
+    "pressure_Pa": 879.71
+   },
+   "11": {
+    "air_K": 229.34,
+    "ground_K": 243.12,
+    "pressure_Pa": 875.6
+   },
+   "12": {
+    "air_K": 242.71,
+    "ground_K": 248.05,
+    "pressure_Pa": 877.08
+   },
+   "13": {
+    "air_K": 252.9,
+    "ground_K": 251.15,
+    "pressure_Pa": 877.84
+   },
+   "14": {
+    "air_K": 263.69,
+    "ground_K": 249.64,
+    "pressure_Pa": 874.41
+   },
+   "15": {
+    "air_K": 268.85,
+    "ground_K": 246.05,
+    "pressure_Pa": 870.33
+   },
+   "16": {
+    "air_K": 274.15,
+    "ground_K": 238.43,
+    "pressure_Pa": 867.88
+   },
+   "17": {
+    "air_K": 260.87,
+    "ground_K": 230.9,
+    "pressure_Pa": 867.52
+   },
+   "18": {
+    "air_K": 244.83,
+    "ground_K": 220.46,
+    "pressure_Pa": 866.72
+   },
+   "19": {
+    "air_K": 236.88,
+    "ground_K": 210.3,
+    "pressure_Pa": 872.06
+   },
+   "20": {
+    "air_K": 232.29,
+    "ground_K": 205.56,
+    "pressure_Pa": 883.91
+   },
+   "21": {
+    "air_K": 230.1,
+    "ground_K": 202.32,
+    "pressure_Pa": 885.09
+   },
+   "22": {
+    "air_K": 222.47,
+    "ground_K": 199.79,
+    "pressure_Pa": 876.94
+   },
+   "23": {
+    "air_K": 217.01,
+    "ground_K": 197.7,
+    "pressure_Pa": 877.7
+   }
+  },
+  "1812": {
+   "0": {
+    "air_K": 211.87,
+    "ground_K": 199.41,
+    "pressure_Pa": 886.98
+   },
+   "1": {
+    "air_K": 207.08,
+    "ground_K": 198.12,
+    "pressure_Pa": 889.92
+   },
+   "2": {
+    "air_K": 200.61,
+    "ground_K": 197.05,
+    "pressure_Pa": 885.44
+   },
+   "3": {
+    "air_K": 197.0,
+    "ground_K": 195.98,
+    "pressure_Pa": 882.98
+   },
+   "4": {
+    "air_K": 193.74,
+    "ground_K": 194.98,
+    "pressure_Pa": 883.55
+   },
+   "5": {
+    "air_K": 188.28,
+    "ground_K": 194.15,
+    "pressure_Pa": 883.5
+   },
+   "6": {
+    "air_K": 185.32,
+    "ground_K": 194.55,
+    "pressure_Pa": 884.33
+   },
+   "7": {
+    "air_K": 185.15,
+    "ground_K": 199.03,
+    "pressure_Pa": 889.51
+   },
+   "8": {
+    "air_K": 195.26,
+    "ground_K": 205.92,
+    "pressure_Pa": 896.14
+   },
+   "9": {
+    "air_K": 205.06,
+    "ground_K": 219.59,
+    "pressure_Pa": 891.05
+   },
+   "10": {
+    "air_K": 218.67,
+    "ground_K": 231.44,
+    "pressure_Pa": 882.71
+   },
+   "11": {
+    "air_K": 225.89,
+    "ground_K": 242.12,
+    "pressure_Pa": 878.59
+   },
+   "12": {
+    "air_K": 238.5,
+    "ground_K": 247.05,
+    "pressure_Pa": 880.08
+   },
+   "13": {
+    "air_K": 248.11,
+    "ground_K": 250.15,
+    "pressure_Pa": 880.84
+   },
+   "14": {
+    "air_K": 258.28,
+    "ground_K": 248.64,
+    "pressure_Pa": 877.39
+   },
+   "15": {
+    "air_K": 263.15,
+    "ground_K": 245.05,
+    "pressure_Pa": 873.3
+   },
+   "16": {
+    "air_K": 268.15,
+    "ground_K": 237.43,
+    "pressure_Pa": 870.85
+   },
+   "17": {
+    "air_K": 255.63,
+    "ground_K": 229.9,
+    "pressure_Pa": 870.48
+   },
+   "18": {
+    "air_K": 240.5,
+    "ground_K": 219.46,
+    "pressure_Pa": 869.67
+   },
+   "19": {
+    "air_K": 233.0,
+    "ground_K": 209.3,
+    "pressure_Pa": 875.03
+   },
+   "20": {
+    "air_K": 228.67,
+    "ground_K": 204.56,
+    "pressure_Pa": 886.93
+   },
+   "21": {
+    "air_K": 226.61,
+    "ground_K": 201.32,
+    "pressure_Pa": 888.11
+   },
+   "22": {
+    "air_K": 219.41,
+    "ground_K": 198.79,
+    "pressure_Pa": 879.94
+   },
+   "23": {
+    "air_K": 214.26,
+    "ground_K": 196.7,
+    "pressure_Pa": 880.7
+   }
+  },
+  "1813": {
+   "0": {
+    "air_K": 213.61,
+    "ground_K": 198.13,
+    "pressure_Pa": 885.97
+   },
+   "1": {
+    "air_K": 209.23,
+    "ground_K": 196.91,
+    "pressure_Pa": 888.91
+   },
+   "2": {
+    "air_K": 203.3,
+    "ground_K": 195.9,
+    "pressure_Pa": 884.43
+   },
+   "3": {
+    "air_K": 200.0,
+    "ground_K": 194.88,
+    "pressure_Pa": 881.98
+   },
+   "4": {
+    "air_K": 197.01,
+    "ground_K": 193.94,
+    "pressure_Pa": 882.55
+   },
+   "5": {
+    "air_K": 192.02,
+    "ground_K": 193.15,
+    "pressure_Pa": 882.5
+   },
+   "6": {
+    "air_K": 189.31,
+    "ground_K": 193.53,
+    "pressure_Pa": 883.33
+   },
+   "7": {
+    "air_K": 189.15,
+    "ground_K": 197.77,
+    "pressure_Pa": 888.5
+   },
+   "8": {
+    "air_K": 198.41,
+    "ground_K": 204.29,
+    "pressure_Pa": 895.13
+   },
+   "9": {
+    "air_K": 207.38,
+    "ground_K": 217.22,
+    "pressure_Pa": 890.04
+   },
+   "10": {
+    "air_K": 219.84,
+    "ground_K": 228.44,
+    "pressure_Pa": 881.71
+   },
+   "11": {
+    "air_K": 226.45,
+    "ground_K": 238.55,
+    "pressure_Pa": 877.59
+   },
+   "12": {
+    "air_K": 238.0,
+    "ground_K": 243.22,
+    "pressure_Pa": 879.08
+   },
+   "13": {
+    "air_K": 246.8,
+    "ground_K": 246.15,
+    "pressure_Pa": 879.84
+   },
+   "14": {
+    "air_K": 256.11,
+    "ground_K": 244.72,
+    "pressure_Pa": 876.39
+   },
+   "15": {
+    "air_K": 260.57,
+    "ground_K": 241.32,
+    "pressure_Pa": 872.31
+   },
+   "16": {
+    "air_K": 265.15,
+    "ground_K": 234.11,
+    "pressure_Pa": 869.86
+   },
+   "17": {
+    "air_K": 253.68,
+    "ground_K": 226.98,
+    "pressure_Pa": 869.49
+   },
+   "18": {
+    "air_K": 239.83,
+    "ground_K": 217.1,
+    "pressure_Pa": 868.69
+   },
+   "19": {
+    "air_K": 232.96,
+    "ground_K": 207.49,
+    "pressure_Pa": 874.04
+   },
+   "20": {
+    "air_K": 229.0,
+    "ground_K": 203.0,
+    "pressure_Pa": 885.92
+   },
+   "21": {
+    "air_K": 227.11,
+    "ground_K": 199.93,
+    "pressure_Pa": 887.1
+   },
+   "22": {
+    "air_K": 220.52,
+    "ground_K": 197.55,
+    "pressure_Pa": 878.94
+   },
+   "23": {
+    "air_K": 215.8,
+    "ground_K": 195.56,
+    "pressure_Pa": 879.7
+   }
+  },
+  "1887": {
+   "0": {
+    "air_K": 213.97,
+    "ground_K": 199.13,
+    "pressure_Pa": 828.65
+   },
+   "1": {
+    "air_K": 209.71,
+    "ground_K": 197.91,
+    "pressure_Pa": 831.4
+   },
+   "2": {
+    "air_K": 203.93,
+    "ground_K": 196.9,
+    "pressure_Pa": 827.21
+   },
+   "3": {
+    "air_K": 200.71,
+    "ground_K": 195.88,
+    "pressure_Pa": 824.91
+   },
+   "4": {
+    "air_K": 197.81,
+    "ground_K": 194.94,
+    "pressure_Pa": 825.45
+   },
+   "5": {
+    "air_K": 192.94,
+    "ground_K": 194.15,
+    "pressure_Pa": 825.4
+   },
+   "6": {
+    "air_K": 190.31,
+    "ground_K": 194.53,
+    "pressure_Pa": 826.18
+   },
+   "7": {
+    "air_K": 190.15,
+    "ground_K": 198.77,
+    "pressure_Pa": 831.02
+   },
+   "8": {
+    "air_K": 199.16,
+    "ground_K": 205.29,
+    "pressure_Pa": 837.21
+   },
+   "9": {
+    "air_K": 207.9,
+    "ground_K": 218.22,
+    "pressure_Pa": 832.46
+   },
+   "10": {
+    "air_K": 220.04,
+    "ground_K": 229.44,
+    "pressure_Pa": 824.66
+   },
+   "11": {
+    "air_K": 226.47,
+    "ground_K": 239.55,
+    "pressure_Pa": 820.81
+   },
+   "12": {
+    "air_K": 237.71,
+    "ground_K": 244.22,
+    "pressure_Pa": 822.2
+   },
+   "13": {
+    "air_K": 246.28,
+    "ground_K": 247.15,
+    "pressure_Pa": 822.92
+   },
+   "14": {
+    "air_K": 255.35,
+    "ground_K": 245.72,
+    "pressure_Pa": 819.69
+   },
+   "15": {
+    "air_K": 259.69,
+    "ground_K": 242.32,
+    "pressure_Pa": 815.87
+   },
+   "16": {
+    "air_K": 264.15,
+    "ground_K": 235.11,
+    "pressure_Pa": 813.58
+   },
+   "17": {
+    "air_K": 252.99,
+    "ground_K": 227.98,
+    "pressure_Pa": 813.23
+   },
+   "18": {
+    "air_K": 239.5,
+    "ground_K": 218.1,
+    "pressure_Pa": 812.48
+   },
+   "19": {
+    "air_K": 232.81,
+    "ground_K": 208.49,
+    "pressure_Pa": 817.49
+   },
+   "20": {
+    "air_K": 228.95,
+    "ground_K": 204.0,
+    "pressure_Pa": 828.6
+   },
+   "21": {
+    "air_K": 227.11,
+    "ground_K": 200.93,
+    "pressure_Pa": 829.71
+   },
+   "22": {
+    "air_K": 220.7,
+    "ground_K": 198.55,
+    "pressure_Pa": 822.07
+   },
+   "23": {
+    "air_K": 216.1,
+    "ground_K": 196.56,
+    "pressure_Pa": 822.79
+   }
+  },
+  "1888": {
+   "0": {
+    "air_K": 211.94,
+    "ground_K": 199.22,
+    "pressure_Pa": 827.64
+   },
+   "1": {
+    "air_K": 207.5,
+    "ground_K": 197.98,
+    "pressure_Pa": 830.39
+   },
+   "2": {
+    "air_K": 201.49,
+    "ground_K": 196.95,
+    "pressure_Pa": 826.21
+   },
+   "3": {
+    "air_K": 198.14,
+    "ground_K": 195.91,
+    "pressure_Pa": 823.91
+   },
+   "4": {
+    "air_K": 195.12,
+    "ground_K": 194.95,
+    "pressure_Pa": 824.45
+   },
+   "5": {
+    "air_K": 190.05,
+    "ground_K": 194.15,
+    "pressure_Pa": 824.4
+   },
+   "6": {
+    "air_K": 187.31,
+    "ground_K": 194.54,
+    "pressure_Pa": 825.17
+   },
+   "7": {
+    "air_K": 187.15,
+    "ground_K": 198.86,
+    "pressure_Pa": 830.01
+   },
+   "8": {
+    "air_K": 196.53,
+    "ground_K": 205.5,
+    "pressure_Pa": 836.2
+   },
+   "9": {
+    "air_K": 205.62,
+    "ground_K": 218.68,
+    "pressure_Pa": 831.45
+   },
+   "10": {
+    "air_K": 218.25,
+    "ground_K": 230.11,
+    "pressure_Pa": 823.66
+   },
+   "11": {
+    "air_K": 224.94,
+    "ground_K": 240.41,
+    "pressure_Pa": 819.81
+   },
+   "12": {
+    "air_K": 236.64,
+    "ground_K": 245.16,
+    "pressure_Pa": 821.2
+   },
+   "13": {
+    "air_K": 245.56,
+    "ground_K": 248.15,
+    "pressure_Pa": 821.92
+   },
+   "14": {
+    "air_K": 254.99,
+    "ground_K": 246.69,
+    "pressure_Pa": 818.7
+   },
+   "15": {
+    "air_K": 259.51,
+    "ground_K": 243.23,
+    "pressure_Pa": 814.88
+   },
+   "16": {
+    "air_K": 264.15,
+    "ground_K": 235.89,
+    "pressure_Pa": 812.59
+   },
+   "17": {
+    "air_K": 252.53,
+    "ground_K": 228.62,
+    "pressure_Pa": 812.25
+   },
+   "18": {
+    "air_K": 238.5,
+    "ground_K": 218.55,
+    "pressure_Pa": 811.5
+   },
+   "19": {
+    "air_K": 231.54,
+    "ground_K": 208.76,
+    "pressure_Pa": 816.5
+   },
+   "20": {
+    "air_K": 227.53,
+    "ground_K": 204.19,
+    "pressure_Pa": 827.6
+   },
+   "21": {
+    "air_K": 225.61,
+    "ground_K": 201.06,
+    "pressure_Pa": 828.7
+   },
+   "22": {
+    "air_K": 218.93,
+    "ground_K": 198.63,
+    "pressure_Pa": 821.07
+   },
+   "23": {
+    "air_K": 214.15,
+    "ground_K": 196.6,
+    "pressure_Pa": 821.79
+   }
+  },
+  "1985": {
+   "0": {
+    "air_K": 218.8,
+    "ground_K": 202.82,
+    "pressure_Pa": 727.08
+   },
+   "1": {
+    "air_K": 213.67,
+    "ground_K": 201.18,
+    "pressure_Pa": 729.49
+   },
+   "2": {
+    "air_K": 206.72,
+    "ground_K": 199.83,
+    "pressure_Pa": 725.82
+   },
+   "3": {
+    "air_K": 202.85,
+    "ground_K": 198.47,
+    "pressure_Pa": 723.8
+   },
+   "4": {
+    "air_K": 199.36,
+    "ground_K": 197.21,
+    "pressure_Pa": 724.27
+   },
+   "5": {
+    "air_K": 193.51,
+    "ground_K": 196.15,
+    "pressure_Pa": 724.23
+   },
+   "6": {
+    "air_K": 190.34,
+    "ground_K": 196.66,
+    "pressure_Pa": 724.91
+   },
+   "7": {
+    "air_K": 190.15,
+    "ground_K": 202.34,
+    "pressure_Pa": 729.16
+   },
+   "8": {
+    "air_K": 200.99,
+    "ground_K": 211.07,
+    "pressure_Pa": 734.59
+   },
+   "9": {
+    "air_K": 211.5,
+    "ground_K": 228.4,
+    "pressure_Pa": 730.42
+   },
+   "10": {
+    "air_K": 226.09,
+    "ground_K": 243.43,
+    "pressure_Pa": 723.58
+   },
+   "11": {
+    "air_K": 233.83,
+    "ground_K": 256.97,
+    "pressure_Pa": 720.2
+   },
+   "12": {
+    "air_K": 247.35,
+    "ground_K": 263.22,
+    "pressure_Pa": 721.42
+   },
+   "13": {
+    "air_K": 257.66,
+    "ground_K": 267.15,
+    "pressure_Pa": 722.05
+   },
+   "14": {
+    "air_K": 268.57,
+    "ground_K": 265.24,
+    "pressure_Pa": 719.22
+   },
+   "15": {
+    "air_K": 273.79,
+    "ground_K": 260.68,
+    "pressure_Pa": 715.87
+   },
+   "16": {
+    "air_K": 279.15,
+    "ground_K": 251.02,
+    "pressure_Pa": 713.86
+   },
+   "17": {
+    "air_K": 265.72,
+    "ground_K": 241.47,
+    "pressure_Pa": 713.55
+   },
+   "18": {
+    "air_K": 249.5,
+    "ground_K": 228.24,
+    "pressure_Pa": 712.9
+   },
+   "19": {
+    "air_K": 241.46,
+    "ground_K": 215.36,
+    "pressure_Pa": 717.29
+   },
+   "20": {
+    "air_K": 236.82,
+    "ground_K": 209.35,
+    "pressure_Pa": 727.04
+   },
+   "21": {
+    "air_K": 234.6,
+    "ground_K": 205.24,
+    "pressure_Pa": 728.01
+   },
+   "22": {
+    "air_K": 226.89,
+    "ground_K": 202.04,
+    "pressure_Pa": 721.31
+   },
+   "23": {
+    "air_K": 221.36,
+    "ground_K": 199.38,
+    "pressure_Pa": 721.93
+   }
+  },
+  "2012": {
+   "0": {
+    "air_K": 224.44,
+    "ground_K": 205.45,
+    "pressure_Pa": 719.03
+   },
+   "1": {
+    "air_K": 219.2,
+    "ground_K": 203.9,
+    "pressure_Pa": 721.42
+   },
+   "2": {
+    "air_K": 212.1,
+    "ground_K": 202.63,
+    "pressure_Pa": 717.79
+   },
+   "3": {
+    "air_K": 208.14,
+    "ground_K": 201.33,
+    "pressure_Pa": 715.79
+   },
+   "4": {
+    "air_K": 204.56,
+    "ground_K": 200.15,
+    "pressure_Pa": 716.26
+   },
+   "5": {
+    "air_K": 198.58,
+    "ground_K": 199.15,
+    "pressure_Pa": 716.22
+   },
+   "6": {
+    "air_K": 195.34,
+    "ground_K": 199.63,
+    "pressure_Pa": 716.89
+   },
+   "7": {
+    "air_K": 195.15,
+    "ground_K": 204.99,
+    "pressure_Pa": 721.09
+   },
+   "8": {
+    "air_K": 206.23,
+    "ground_K": 213.23,
+    "pressure_Pa": 726.47
+   },
+   "9": {
+    "air_K": 216.98,
+    "ground_K": 229.58,
+    "pressure_Pa": 722.34
+   },
+   "10": {
+    "air_K": 231.9,
+    "ground_K": 243.77,
+    "pressure_Pa": 715.58
+   },
+   "11": {
+    "air_K": 239.82,
+    "ground_K": 256.54,
+    "pressure_Pa": 712.23
+   },
+   "12": {
+    "air_K": 253.64,
+    "ground_K": 262.44,
+    "pressure_Pa": 713.44
+   },
+   "13": {
+    "air_K": 264.17,
+    "ground_K": 266.15,
+    "pressure_Pa": 714.06
+   },
+   "14": {
+    "air_K": 275.33,
+    "ground_K": 264.34,
+    "pressure_Pa": 711.26
+   },
+   "15": {
+    "air_K": 280.67,
+    "ground_K": 260.04,
+    "pressure_Pa": 707.95
+   },
+   "16": {
+    "air_K": 286.15,
+    "ground_K": 250.93,
+    "pressure_Pa": 705.96
+   },
+   "17": {
+    "air_K": 272.42,
+    "ground_K": 241.92,
+    "pressure_Pa": 705.66
+   },
+   "18": {
+    "air_K": 255.83,
+    "ground_K": 229.43,
+    "pressure_Pa": 705.01
+   },
+   "19": {
+    "air_K": 247.61,
+    "ground_K": 217.27,
+    "pressure_Pa": 709.35
+   },
+   "20": {
+    "air_K": 242.87,
+    "ground_K": 211.61,
+    "pressure_Pa": 718.99
+   },
+   "21": {
+    "air_K": 240.6,
+    "ground_K": 207.73,
+    "pressure_Pa": 719.95
+   },
+   "22": {
+    "air_K": 232.71,
+    "ground_K": 204.71,
+    "pressure_Pa": 713.33
+   },
+   "23": {
+    "air_K": 227.06,
+    "ground_K": 202.2,
+    "pressure_Pa": 713.95
+   }
+  },
+  "2013": {
+   "0": {
+    "air_K": 221.73,
+    "ground_K": 207.73,
+    "pressure_Pa": 721.05
+   },
+   "1": {
+    "air_K": 216.26,
+    "ground_K": 206.11,
+    "pressure_Pa": 723.44
+   },
+   "2": {
+    "air_K": 208.84,
+    "ground_K": 204.78,
+    "pressure_Pa": 719.79
+   },
+   "3": {
+    "air_K": 204.71,
+    "ground_K": 203.43,
+    "pressure_Pa": 717.8
+   },
+   "4": {
+    "air_K": 200.98,
+    "ground_K": 202.19,
+    "pressure_Pa": 718.26
+   },
+   "5": {
+    "air_K": 194.73,
+    "ground_K": 201.15,
+    "pressure_Pa": 718.22
+   },
+   "6": {
+    "air_K": 191.35,
+    "ground_K": 201.65,
+    "pressure_Pa": 718.89
+   },
+   "7": {
+    "air_K": 191.15,
+    "ground_K": 207.25,
+    "pressure_Pa": 723.11
+   },
+   "8": {
+    "air_K": 202.72,
+    "ground_K": 215.86,
+    "pressure_Pa": 728.5
+   },
+   "9": {
+    "air_K": 213.94,
+    "ground_K": 232.95,
+    "pressure_Pa": 724.36
+   },
+   "10": {
+    "air_K": 229.52,
+    "ground_K": 247.77,
+    "pressure_Pa": 717.58
+   },
+   "11": {
+    "air_K": 237.78,
+    "ground_K": 261.11,
+    "pressure_Pa": 714.22
+   },
+   "12": {
+    "air_K": 252.21,
+    "ground_K": 267.28,
+    "pressure_Pa": 715.44
+   },
+   "13": {
+    "air_K": 263.21,
+    "ground_K": 271.15,
+    "pressure_Pa": 716.06
+   },
+   "14": {
+    "air_K": 274.85,
+    "ground_K": 269.26,
+    "pressure_Pa": 713.25
+   },
+   "15": {
+    "air_K": 280.43,
+    "ground_K": 264.77,
+    "pressure_Pa": 709.93
+   },
+   "16": {
+    "air_K": 286.15,
+    "ground_K": 255.25,
+    "pressure_Pa": 707.93
+   },
+   "17": {
+    "air_K": 271.82,
+    "ground_K": 245.83,
+    "pressure_Pa": 707.63
+   },
+   "18": {
+    "air_K": 254.5,
+    "ground_K": 232.78,
+    "pressure_Pa": 706.98
+   },
+   "19": {
+    "air_K": 245.92,
+    "ground_K": 220.09,
+    "pressure_Pa": 711.34
+   },
+   "20": {
+    "air_K": 240.96,
+    "ground_K": 214.16,
+    "pressure_Pa": 721.0
+   },
+   "21": {
+    "air_K": 238.6,
+    "ground_K": 210.11,
+    "pressure_Pa": 721.97
+   },
+   "22": {
+    "air_K": 230.36,
+    "ground_K": 206.96,
+    "pressure_Pa": 715.32
+   },
+   "23": {
+    "air_K": 224.47,
+    "ground_K": 204.33,
+    "pressure_Pa": 715.94
+   }
+  },
+  "2051": {
+   "0": {
+    "air_K": 224.73,
+    "ground_K": 208.92,
+    "pressure_Pa": 743.17
+   },
+   "1": {
+    "air_K": 219.26,
+    "ground_K": 207.25,
+    "pressure_Pa": 745.63
+   },
+   "2": {
+    "air_K": 211.84,
+    "ground_K": 205.88,
+    "pressure_Pa": 741.88
+   },
+   "3": {
+    "air_K": 207.71,
+    "ground_K": 204.5,
+    "pressure_Pa": 739.82
+   },
+   "4": {
+    "air_K": 203.98,
+    "ground_K": 203.22,
+    "pressure_Pa": 740.3
+   },
+   "5": {
+    "air_K": 197.73,
+    "ground_K": 202.15,
+    "pressure_Pa": 740.26
+   },
+   "6": {
+    "air_K": 194.35,
+    "ground_K": 202.67,
+    "pressure_Pa": 740.95
+   },
+   "7": {
+    "air_K": 194.15,
+    "ground_K": 208.43,
+    "pressure_Pa": 745.29
+   },
+   "8": {
+    "air_K": 205.72,
+    "ground_K": 217.28,
+    "pressure_Pa": 750.85
+   },
+   "9": {
+    "air_K": 216.94,
+    "ground_K": 234.85,
+    "pressure_Pa": 746.58
+   },
+   "10": {
+    "air_K": 232.52,
+    "ground_K": 250.1,
+    "pressure_Pa": 739.6
+   },
+   "11": {
+    "air_K": 240.78,
+    "ground_K": 263.82,
+    "pressure_Pa": 736.14
+   },
+   "12": {
+    "air_K": 255.21,
+    "ground_K": 270.17,
+    "pressure_Pa": 737.39
+   },
+   "13": {
+    "air_K": 266.21,
+    "ground_K": 274.15,
+    "pressure_Pa": 738.03
+   },
+   "14": {
+    "air_K": 277.85,
+    "ground_K": 272.21,
+    "pressure_Pa": 735.14
+   },
+   "15": {
+    "air_K": 283.43,
+    "ground_K": 267.59,
+    "pressure_Pa": 731.71
+   },
+   "16": {
+    "air_K": 289.15,
+    "ground_K": 257.8,
+    "pressure_Pa": 729.65
+   },
+   "17": {
+    "air_K": 274.82,
+    "ground_K": 248.11,
+    "pressure_Pa": 729.34
+   },
+   "18": {
+    "air_K": 257.5,
+    "ground_K": 234.69,
+    "pressure_Pa": 728.67
+   },
+   "19": {
+    "air_K": 248.92,
+    "ground_K": 221.63,
+    "pressure_Pa": 733.16
+   },
+   "20": {
+    "air_K": 243.96,
+    "ground_K": 215.54,
+    "pressure_Pa": 743.13
+   },
+   "21": {
+    "air_K": 241.6,
+    "ground_K": 211.37,
+    "pressure_Pa": 744.12
+   },
+   "22": {
+    "air_K": 233.36,
+    "ground_K": 208.12,
+    "pressure_Pa": 737.27
+   },
+   "23": {
+    "air_K": 227.47,
+    "ground_K": 205.42,
+    "pressure_Pa": 737.91
+   }
+  },
+  "2161": {
+   "0": {
+    "air_K": 229.58,
+    "ground_K": 211.07,
+    "pressure_Pa": 888.99
+   },
+   "1": {
+    "air_K": 225.03,
+    "ground_K": 209.61,
+    "pressure_Pa": 891.94
+   },
+   "2": {
+    "air_K": 218.86,
+    "ground_K": 208.42,
+    "pressure_Pa": 887.44
+   },
+   "3": {
+    "air_K": 215.43,
+    "ground_K": 207.2,
+    "pressure_Pa": 884.98
+   },
+   "4": {
+    "air_K": 212.32,
+    "ground_K": 206.09,
+    "pressure_Pa": 885.56
+   },
+   "5": {
+    "air_K": 207.13,
+    "ground_K": 205.15,
+    "pressure_Pa": 885.5
+   },
+   "6": {
+    "air_K": 204.32,
+    "ground_K": 205.6,
+    "pressure_Pa": 886.33
+   },
+   "7": {
+    "air_K": 204.15,
+    "ground_K": 210.64,
+    "pressure_Pa": 891.53
+   },
+   "8": {
+    "air_K": 213.77,
+    "ground_K": 218.39,
+    "pressure_Pa": 898.18
+   },
+   "9": {
+    "air_K": 223.1,
+    "ground_K": 233.77,
+    "pressure_Pa": 893.07
+   },
+   "10": {
+    "air_K": 236.06,
+    "ground_K": 247.1,
+    "pressure_Pa": 884.71
+   },
+   "11": {
+    "air_K": 242.93,
+    "ground_K": 259.12,
+    "pressure_Pa": 880.58
+   },
+   "12": {
+    "air_K": 254.93,
+    "ground_K": 264.66,
+    "pressure_Pa": 882.07
+   },
+   "13": {
+    "air_K": 264.07,
+    "ground_K": 268.15,
+    "pressure_Pa": 882.84
+   },
+   "14": {
+    "air_K": 273.76,
+    "ground_K": 266.45,
+    "pressure_Pa": 879.38
+   },
+   "15": {
+    "air_K": 278.39,
+    "ground_K": 262.41,
+    "pressure_Pa": 875.28
+   },
+   "16": {
+    "air_K": 283.15,
+    "ground_K": 253.84,
+    "pressure_Pa": 872.82
+   },
+   "17": {
+    "air_K": 271.23,
+    "ground_K": 245.37,
+    "pressure_Pa": 872.45
+   },
+   "18": {
+    "air_K": 256.83,
+    "ground_K": 233.62,
+    "pressure_Pa": 871.65
+   },
+   "19": {
+    "air_K": 249.69,
+    "ground_K": 222.19,
+    "pressure_Pa": 877.02
+   },
+   "20": {
+    "air_K": 245.57,
+    "ground_K": 216.86,
+    "pressure_Pa": 888.94
+   },
+   "21": {
+    "air_K": 243.61,
+    "ground_K": 213.21,
+    "pressure_Pa": 890.12
+   },
+   "22": {
+    "air_K": 236.76,
+    "ground_K": 210.38,
+    "pressure_Pa": 881.93
+   },
+   "23": {
+    "air_K": 231.86,
+    "ground_K": 208.01,
+    "pressure_Pa": 882.7
+   }
+  },
+  "2162": {
+   "0": {
+    "air_K": 227.65,
+    "ground_K": 210.16,
+    "pressure_Pa": 891.0
+   },
+   "1": {
+    "air_K": 223.44,
+    "ground_K": 208.69,
+    "pressure_Pa": 893.95
+   },
+   "2": {
+    "air_K": 217.74,
+    "ground_K": 207.47,
+    "pressure_Pa": 889.45
+   },
+   "3": {
+    "air_K": 214.57,
+    "ground_K": 206.24,
+    "pressure_Pa": 886.98
+   },
+   "4": {
+    "air_K": 211.7,
+    "ground_K": 205.1,
+    "pressure_Pa": 887.56
+   },
+   "5": {
+    "air_K": 206.9,
+    "ground_K": 204.15,
+    "pressure_Pa": 887.51
+   },
+   "6": {
+    "air_K": 204.3,
+    "ground_K": 204.61,
+    "pressure_Pa": 888.34
+   },
+   "7": {
+    "air_K": 204.15,
+    "ground_K": 209.73,
+    "pressure_Pa": 893.54
+   },
+   "8": {
+    "air_K": 213.04,
+    "ground_K": 217.6,
+    "pressure_Pa": 900.21
+   },
+   "9": {
+    "air_K": 221.66,
+    "ground_K": 233.22,
+    "pressure_Pa": 895.09
+   },
+   "10": {
+    "air_K": 233.63,
+    "ground_K": 246.77,
+    "pressure_Pa": 886.71
+   },
+   "11": {
+    "air_K": 239.98,
+    "ground_K": 258.97,
+    "pressure_Pa": 882.57
+   },
+   "12": {
+    "air_K": 251.07,
+    "ground_K": 264.61,
+    "pressure_Pa": 884.07
+   },
+   "13": {
+    "air_K": 259.52,
+    "ground_K": 268.15,
+    "pressure_Pa": 884.83
+   },
+   "14": {
+    "air_K": 268.47,
+    "ground_K": 266.42,
+    "pressure_Pa": 881.37
+   },
+   "15": {
+    "air_K": 272.75,
+    "ground_K": 262.32,
+    "pressure_Pa": 877.26
+   },
+   "16": {
+    "air_K": 277.15,
+    "ground_K": 253.61,
+    "pressure_Pa": 874.8
+   },
+   "17": {
+    "air_K": 266.14,
+    "ground_K": 245.0,
+    "pressure_Pa": 874.42
+   },
+   "18": {
+    "air_K": 252.83,
+    "ground_K": 233.07,
+    "pressure_Pa": 873.62
+   },
+   "19": {
+    "air_K": 246.23,
+    "ground_K": 221.46,
+    "pressure_Pa": 879.0
+   },
+   "20": {
+    "air_K": 242.43,
+    "ground_K": 216.05,
+    "pressure_Pa": 890.95
+   },
+   "21": {
+    "air_K": 240.61,
+    "ground_K": 212.34,
+    "pressure_Pa": 892.14
+   },
+   "22": {
+    "air_K": 234.28,
+    "ground_K": 209.46,
+    "pressure_Pa": 883.93
+   },
+   "23": {
+    "air_K": 229.75,
+    "ground_K": 207.06,
+    "pressure_Pa": 884.69
+   }
+  }
+ }
+}

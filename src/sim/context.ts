@@ -1,4 +1,4 @@
-import { ORTHO, type LoadedData } from "./load";
+import type { LoadedData } from "./load";
 
 const url = (path: string) => `${import.meta.env.BASE_URL}data/context/${path}`;
 export const MARS_R = 3396190;
@@ -133,17 +133,19 @@ export function siteMetas(data: LoadedData, s: SiteRaster): RasterMeta[] {
   const [sx, sz] = data.terrain.size;
   const [ow, on] = toLonLat(-sx / 2, -sz / 2);
   const [oe, os] = toLonLat(sx / 2, sz / 2);
+  const ortho: RasterMeta = {
+    id: "site_ortho", name: "HiRISE image 1 m", group: "Marswalk patch", kind: "gray", units: "", ramp: null,
+    bounds: [ow, oe, os, on], res_m: sz / 2048, hillshade: false, shape: [2048, 2048], file: data.assets.ortho,
+    credit: "NASA/JPL/UArizona (HiRISE)",
+  };
+  if (!data.site.regionalDtm) return [ortho];
   return [
     {
       id: "site_dtm", name: "HiRISE DTM 1 m", group: "Marswalk patch", kind: "scalar", units: "m", ramp: "terrain",
       bounds: [w, e, so, n], res_m: s.res_m, hillshade: true, shape: s.shape, file: s.file, offset: s.offset, scale: s.scale,
       nodata: s.nodata, credit: s.credit,
     },
-    {
-      id: "site_ortho", name: "HiRISE image 1 m", group: "Marswalk patch", kind: "gray", units: "", ramp: null,
-      bounds: [ow, oe, os, on], res_m: sz / 2048, hillshade: false, shape: [2048, 2048], file: ORTHO,
-      credit: "NASA/JPL/UArizona (HiRISE)",
-    },
+    ortho,
   ];
 }
 
@@ -160,7 +162,7 @@ const rasters = new Map<string, Promise<Raster>>();
 
 export function loadRaster(meta: RasterMeta, overview = false): Promise<Raster> {
   const ov = overview && meta.overview ? meta.overview : null;
-  const key = `${meta.id}${ov ? ":ov" : ""}`;
+  const key = `${meta.id}${ov ? ":ov" : ""}|${ov ? ov.file : meta.file}`;
   let p = rasters.get(key);
   if (!p) {
     const [rows, cols] = ov ? ov.shape : meta.shape;

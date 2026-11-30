@@ -78,7 +78,7 @@ export function OrthoBasemap({ src, left, top, width, height }: { src: string; l
     <ImageSlot
       file="jezero-ortho.jpg"
       src={src}
-      alt="HiRISE orthoimage, Jezero crater"
+      alt="HiRISE orthoimage of the EVA site"
       missingLabel="Terrain image missing · public/data/terrain/ortho.jpg"
       style={{ left, top, width, height }}
     />

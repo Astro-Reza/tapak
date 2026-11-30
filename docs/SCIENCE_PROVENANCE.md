@@ -129,4 +129,17 @@ The lookup stays off until (1) the walker passes its own validation, (2) a table
   https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/mars2020_trn/HiRISE/ .
   Credit: NASA/JPL/University of Arizona, USGS.
 
+Gale crater site (presets GALE-01 and GALE-02), built by `scripts/build-gale-site.py` into `public/data/sites/gale/`:
+- Terrain: USGS MSL Gale merged HiRISE DEM mosaic, 1 m (v3), and orthophoto mosaic, 25 cm (v3), read from
+  https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/ . A 2 x 2 km patch on Vera Rubin Ridge centred at
+  4.7244° S, 137.3729° E. Slope, sky view and roughness use the same definitions as the Jezero patch.
+  Credit: NASA/JPL/University of Arizona, USGS.
+- Stops: eight Curiosity positions from sols 1726 to 2161, NASA/JPL-Caltech MMGIS,
+  https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json
+- Weather: Curiosity REMS daily air and ground temperature extremes and mean pressure for the stop sols
+  (CAB/NASA REMS archive, via the Kaggle mirror). **Modelled**: the 24-hour curve between each day's minimum and
+  maximum uses the Jezero MEDA diurnal shape, because only daily values were available.
+  Credit: NASA/JPL-Caltech/CAB(CSIC-INTA).
+- Not available at Gale yet: CRISM and THEMIS layers, the regional context rasters (they cover Jezero), rover photos.
+
 No NASA logo is used. This is not an official NASA product.
