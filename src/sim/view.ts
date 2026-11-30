@@ -15,6 +15,7 @@ import {
   type Status,
 } from "@/engine";
 import type { LoadedData, OrbitalLayers } from "./load";
+import { batteryPct, BATTERY_RATED_MIN, heartRate } from "./suit-model";
 import { arrivalIndices, stopName } from "./stops";
 
 export { arrivalIndices, stopName };
@@ -448,7 +449,7 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
       { label: "Distance", value: (now.dist / 1000).toFixed(2), unit: "km", sub: `of ${(end.dist / 1000).toFixed(2)} · ${Math.round((100 * now.dist) / total)} %` },
       { label: "EVA time", value: fmtHM(T), unit: "h", sub: `cap ${fmtHM(s.evaLimitMin)}` },
       { label: "Oxygen", value: st.o2Pct.toFixed(0), unit: "%", sub: `≥ ${Math.round(s.reserveFrac * 100)} reserve · modelled` },
-      { label: "Power", value: "—", unit: "", sub: "not modelled" },
+      { label: "Power", value: batteryPct(T).toFixed(0), unit: "%", sub: `${BATTERY_RATED_MIN / 60} h rated battery · modelled` },
       { label: "Dose rate", value: doseDay.toFixed(2), unit: "mSv/d", sub: "GCR model" },
       { label: "Next stop", value: minToNext.toFixed(0), unit: "min", sub: `${nextLabel} · ${Math.max(0, nextP.dist - now.dist).toFixed(0)} m` },
     ],
@@ -458,6 +459,7 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
       { label: "Remaining", value: ((end.dist - now.dist) / 1000).toFixed(2), unit: "km" },
       { label: "Slack to cap", value: `${s.evaLimitMin - end.t >= 0 ? "+" : ""}${Math.round(s.evaLimitMin - end.t)}`, unit: "min" },
       { label: "Walk-back spare", value: `${marginL >= 0 ? "+" : ""}${marginL.toFixed(0)}`, unit: "L" },
+      { label: "Battery at return", value: batteryPct(end.t).toFixed(0), unit: "%" },
     ],
     walked: thin(walkedPts),
     remaining: thin(remainingPts),
@@ -476,6 +478,7 @@ export function evaView(data: LoadedData, result: MissionResult, ev: Evaluation,
       meta: `next: ${rise >= 0 ? "+" : ""}${Math.round(rise)} m over ${Math.max(0, nextP.dist - now.dist).toFixed(0)} m · max ${aheadMax.toFixed(0)}°`,
     },
     telemetry: [
+      { label: "Heart rate", value: String(heartRate(now.rate, s.bodyKg)), unit: "bpm" },
       { label: "O₂ use", value: now.rate.toFixed(2), unit: "L/min" },
       { label: "Air temp (MEDA)", value: st.airC == null ? "—" : st.airC.toFixed(0), unit: "°C" },
       { label: "Ground temp (MEDA)", value: st.groundC == null ? "—" : st.groundC.toFixed(0), unit: "°C" },
