@@ -21,13 +21,17 @@ assert.deepEqual(
   "default preset walks the dataset route",
 );
 assert.equal(new Set(MARS_MISSION_PRESETS.map((p) => p.stopIds.join(","))).size, MARS_MISSION_PRESETS.length, "every preset has its own route");
+const waypoints = MARS_MISSION_PRESETS.filter((p) => p.stops).flatMap((p) => p.stops!.slice(1).map((s) => s.xz.join(",")));
+assert.equal(new Set(waypoints).size, waypoints.length, "custom preset waypoints are not shared");
 
 for (const p of MARS_MISSION_PRESETS) {
   assert.ok(p.stopIds.length >= 2, `${p.id} needs a stop besides the start`);
   assert.equal(p.stopIds[0], start, `${p.id} starts at the dataset start`);
   assert.equal(new Set(p.stopIds).size, p.stopIds.length, `${p.id} repeats a stop`);
-  for (const id of p.stopIds) assert.ok(byId.has(id), `${p.id} names unknown stop ${id}`);
-  const data = { grid, stops: p.stopIds.map((id) => byId.get(id)!), hourly: wx.hourly, refElev: elevs[elevs.length >> 1] };
+  if (p.stops) assert.deepEqual(p.stops.map((s) => s.id), p.stopIds, `${p.id} stopIds follow its stops`);
+  else for (const id of p.stopIds) assert.ok(byId.has(id), `${p.id} names unknown stop ${id}`);
+  const route = p.stops ? p.stops.map((s, i) => (i === 0 ? byId.get(s.id)! : { ...s, sols: [] })) : p.stopIds.map((id) => byId.get(id)!);
+  const data = { grid, stops: route, hourly: wx.hourly, refElev: elevs[elevs.length >> 1] };
   const ev = planMission(data, p).modes[p.mode];
   assert.ok(ev.end, `${p.id} plans a route`);
   assert.equal(p.distanceKm.toFixed(2), (ev.end.dist / 1000).toFixed(2), `${p.id} distance matches the engine`);

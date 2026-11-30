@@ -55,3 +55,12 @@ export function nextPresetId(list: { id: string }[]): string {
   const used = list.map((p) => /^EVA-(\d+)$/.exec(p.id)).map((m) => (m ? Number(m[1]) : 0));
   return `EVA-${String(Math.max(0, ...used) + 1).padStart(2, "0")}`;
 }
+
+export function withBuiltinRoutes(list: MissionPreset[], builtins: MissionPreset[]): MissionPreset[] {
+  const byId = new Map(builtins.map((b) => [b.id, b]));
+  return list.map((p) => {
+    const b = byId.get(p.id);
+    if (!b?.stops || p.stops) return p;
+    return { ...p, stopIds: b.stopIds, stops: b.stops, distanceKm: b.distanceKm, durationMin: b.durationMin };
+  });
+}

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MARS_MISSION_PRESETS } from "../data/mission-presets.ts";
-import { nextPresetId, parsePresets } from "./presets.ts";
+import { MARS_MISSION_PRESETS, type MissionPreset } from "../data/mission-presets.ts";
+import { nextPresetId, parsePresets, withBuiltinRoutes } from "./presets.ts";
 
 test("built-in presets round-trip through storage", () => {
   assert.deepEqual(parsePresets(JSON.stringify(MARS_MISSION_PRESETS)), MARS_MISSION_PRESETS);
@@ -31,4 +31,21 @@ test("an empty saved list stays empty", () => {
 test("next preset id follows the highest EVA number", () => {
   assert.equal(nextPresetId(MARS_MISSION_PRESETS), "EVA-13");
   assert.equal(nextPresetId([]), "EVA-01");
+});
+
+test("presets saved before routes diverged pick up their built-in route", () => {
+  const routed = MARS_MISSION_PRESETS.find((p) => p.stops)!;
+  const stale: MissionPreset = { ...routed, stopIds: ["63_3564", "63_4462"], mode: "efficient" };
+  delete stale.stops;
+  const mine = { ...MARS_MISSION_PRESETS[0], id: "EVA-13" };
+  const [upgraded, kept] = withBuiltinRoutes([stale, mine], MARS_MISSION_PRESETS);
+  assert.deepEqual(upgraded.stops, routed.stops);
+  assert.deepEqual(upgraded.stopIds, routed.stopIds);
+  assert.equal(upgraded.mode, "efficient");
+  assert.equal(kept, mine);
+});
+
+test("a built-in preset that already has its route is left alone", () => {
+  const list = withBuiltinRoutes(MARS_MISSION_PRESETS, MARS_MISSION_PRESETS);
+  list.forEach((p, i) => assert.equal(p, MARS_MISSION_PRESETS[i]));
 });
