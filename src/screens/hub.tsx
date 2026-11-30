@@ -21,7 +21,6 @@ import { useToast } from "@/components/marswalk/toaster";
 import { POST_EVA_BLOCKS, PRE_EVA_BLOCKS, type ChecklistBlock } from "@/data/eva-checklist";
 import { DURING_EVA, TIMELINE } from "@/data/mission";
 import { formatDuration, type MissionPreset } from "@/data/mission-presets";
-import { useHashRoute } from "@/lib/router";
 import type { Mode, PolicyId, ScienceId } from "@/engine";
 import { headerDelay, motionMs, stagger } from "@/lib/motion";
 import { clockAfter, useStore } from "@/lib/store";
@@ -446,7 +445,6 @@ function HubSidebar({
   onOpenSettings?: () => void;
 }) {
   const { presetId: activePresetId, presets, applyPreset, savePreset, deletePreset, resetPresets, ev } = useMission();
-  const [, navigate] = useHashRoute();
   const toast = useToast();
   const [search, setSearch] = useState("");
   const [controlledPresetId, setControlledPresetId] = useState<string | null>(null);
@@ -477,7 +475,7 @@ function HubSidebar({
   const openPreset = (preset: MissionPreset) => {
     setControlledPresetId(null);
     applyPreset(preset);
-    navigate("plan");
+    toast(`${preset.id} is now the active plan`);
   };
 
   const handleDeletePreset = (preset: MissionPreset) => {
